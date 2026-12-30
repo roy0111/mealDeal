@@ -96,6 +96,22 @@
     }
   };
 
+  const DEFAULT_VITALS = {
+    bpSys: 118,
+    bpDia: 76,
+    rhr: 68,
+    spo2: 98,
+    glucose: 92,
+    hba1c: 5.3,
+    hemoglobin: 14.5,
+    waistCm: 81,
+    cholTotal: 178,
+    ldl: 95,
+    hdl: 58,
+    trig: 110,
+    sleepHrs: 7.5
+  };
+
   // Application State
   const state = {
     activeDate: todayISO(),
@@ -107,6 +123,7 @@
     nutritionSort: 'default',
     nutritionSafeOnly: false,
     profile: { ...DEFAULT_PROFILE },
+    vitals: { ...DEFAULT_VITALS },
     // Current working day state
     currentDay: {
       notes: '',
@@ -118,6 +135,8 @@
     logsByDate: {},
     // Pending JSON import payload
     pendingImport: null,
+    // Active exercise visual demo modal
+    demoExerciseId: null,
     // Timer state
     timer: {
       label: 'Select an exercise or preset below',
@@ -143,6 +162,9 @@
         if (parsed.profile) {
           state.profile = { ...DEFAULT_PROFILE, ...parsed.profile };
         }
+        if (parsed.vitals) {
+          state.vitals = { ...DEFAULT_VITALS, ...parsed.vitals };
+        }
         if (parsed.logsByDate && typeof parsed.logsByDate === 'object') {
           state.logsByDate = parsed.logsByDate;
         }
@@ -163,6 +185,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         schema: 'mealdeal.health.v1',
         profile: state.profile,
+        vitals: state.vitals,
         logsByDate: state.logsByDate
       }));
     } catch (e) {
@@ -436,6 +459,10 @@
         };
         syncProfileInputsFromState();
       }
+      if (saved.vitals) {
+        state.vitals = { ...DEFAULT_VITALS, ...saved.vitals };
+        syncVitalsInputsFromState();
+      }
       state.currentDay = {
         notes: saved.notes || '',
         meals: { ...(saved.meals || {}) },
@@ -495,6 +522,7 @@
         workoutKcalBurned: workout.burnedKcal
       },
       notes: state.currentDay.notes,
+      vitals: { ...state.vitals },
       meals: { ...state.currentDay.meals },
       eaten: { ...state.currentDay.eaten },
       exerciseSets: { ...state.currentDay.exerciseSets }
@@ -522,6 +550,7 @@
       appName: 'MealDeal Health, Diet & Exercise Planner',
       exportedAt: new Date().toISOString(),
       profile: state.profile,
+      vitals: state.vitals,
       mealDealSummary: {
         horizon: dealSummary.cfg.key,
         title: dealSummary.cfg.title,
@@ -561,7 +590,7 @@
         }
         const logs = data.logsByDate && typeof data.logsByDate === 'object' ? data.logsByDate : {};
         const dates = Object.keys(logs).sort();
-        state.pendingImport = { profile: data.profile || null, logsByDate: logs };
+        state.pendingImport = { profile: data.profile || null, vitals: data.vitals || null, logsByDate: logs };
 
         const dateRange = dates.length
           ? `${formatDateNice(dates[0])} → ${formatDateNice(dates[dates.length - 1])}`
@@ -589,14 +618,18 @@
 
   function applyPendingImport(mode) {
     if (!state.pendingImport) return;
-    const { profile, logsByDate } = state.pendingImport;
+    const { profile, vitals, logsByDate } = state.pendingImport;
 
     if (mode === 'replace') {
       state.profile = { ...DEFAULT_PROFILE, ...(profile || {}) };
+      state.vitals = { ...DEFAULT_VITALS, ...(vitals || {}) };
       state.logsByDate = { ...logsByDate };
     } else {
       if (profile) {
         state.profile = { ...state.profile, ...profile };
+      }
+      if (vitals) {
+        state.vitals = { ...state.vitals, ...vitals };
       }
       state.logsByDate = { ...state.logsByDate, ...logsByDate };
     }
@@ -605,6 +638,7 @@
     $('#import-modal').classList.add('hidden');
     saveToStorage();
     syncProfileInputsFromState();
+    syncVitalsInputsFromState();
 
     // Jump to latest imported date if available
     const allDates = Object.keys(state.logsByDate).sort();
@@ -799,6 +833,7 @@
 
     renderTopSummary(metrics, activeMeals, exercises);
     renderProfileMetrics(metrics);
+    renderCheckupPanel(metrics);
     renderMealsPanel(metrics, activeMeals);
     renderMealDealsPanel(metrics);
     renderNutritionGuidePanel();
@@ -860,6 +895,435 @@
 
     $('#stat-water').textContent = `${metrics.waterL.toFixed(1)} L`;
     $('#stat-ideal').textContent = formatIdealRange(metrics.minIdealKg, metrics.maxIdealKg);
+  }
+
+  // =========================================================================
+  // Healthy BMI Chart (Weight × Height) & Blood/Vitals Condition Calculator
+  // =========================================================================
+  function syncVitalsInputsFromState() {
+    const v = state.vitals;
+    $('#v-bp-sys').value = v.bpSys;
+    $('#v-bp-dia').value = v.bpDia;
+    $('#v-rhr').value = v.rhr;
+    $('#v-spo2').value = v.spo2;
+    $('#v-glucose').value = v.glucose;
+    $('#v-hba1c').value = v.hba1c;
+    $('#v-hemoglobin').value = v.hemoglobin;
+    $('#v-waist').value = v.waistCm;
+    $('#v-chol-total').value = v.cholTotal;
+    $('#v-ldl').value = v.ldl;
+    $('#v-hdl').value = v.hdl;
+    $('#v-trig').value = v.trig;
+    $('#v-sleep').value = v.sleepHrs;
+  }
+
+  function readVitalsInputsIntoState() {
+    const num = (sel, fallback) => {
+      const val = Number($(sel).value);
+      return Number.isFinite(val) && val > 0 ? val : fallback;
+    };
+    state.vitals = {
+      bpSys: num('#v-bp-sys', 118),
+      bpDia: num('#v-bp-dia', 76),
+      rhr: num('#v-rhr', 68),
+      spo2: num('#v-spo2', 98),
+      glucose: num('#v-glucose', 92),
+      hba1c: num('#v-hba1c', 5.3),
+      hemoglobin: num('#v-hemoglobin', 14.5),
+      waistCm: num('#v-waist', 81),
+      cholTotal: num('#v-chol-total', 178),
+      ldl: num('#v-ldl', 95),
+      hdl: num('#v-hdl', 58),
+      trig: num('#v-trig', 110),
+      sleepHrs: num('#v-sleep', 7.5)
+    };
+    saveToStorage();
+    renderCheckupPanel(computeMetrics());
+  }
+
+  function formatHeightShort(cm) {
+    if (state.profile.unitSystem === 'imperial') {
+      const totalIn = Math.round(cm / 2.54);
+      return `${Math.floor(totalIn / 12)}'${totalIn % 12}"`;
+    }
+    return `${cm} cm`;
+  }
+
+  function renderHealthyBMIChart(metrics) {
+    const isImp = state.profile.unitSystem === 'imperial';
+    const userW = Math.max(25, Number(state.profile.weightKg) || 70);
+    const userH = Math.max(100, Number(state.profile.heightCm) || 175);
+
+    const W = 640, H = 350;
+    const padL = 62, padR = 24, padT = 22, padB = 46;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const minW = 40, maxW = 130;
+    const minH = 145, maxH = 200;
+
+    const xOf = (kg) => padL + ((Math.max(minW, Math.min(maxW, kg)) - minW) / (maxW - minW)) * plotW;
+    const yOf = (cm) => padT + (1 - (Math.max(minH, Math.min(maxH, cm)) - minH) / (maxH - minH)) * plotH;
+
+    // Sample smooth boundary curves w = bmi * (h/100)^2 for BMI 18.5, 25, 30
+    const heights = [];
+    for (let cm = minH; cm <= maxH; cm += 2.5) heights.push(cm);
+
+    const curvePts = (bmiVal) => heights.map((cm) => {
+      const w = bmiVal * Math.pow(cm / 100, 2);
+      return [xOf(w), yOf(cm)];
+    });
+
+    const c18 = curvePts(18.5);
+    const c25 = curvePts(25.0);
+    const c30 = curvePts(30.0);
+
+    const polyBetween = (leftPts, rightPts) => {
+      const fwd = leftPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      const rev = [...rightPts].reverse().map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+      return `${fwd} ${rev}`;
+    };
+
+    const leftEdge = heights.map((cm) => [xOf(minW), yOf(cm)]);
+    const rightEdge = heights.map((cm) => [xOf(maxW), yOf(cm)]);
+
+    const polyUnder = polyBetween(leftEdge, c18);
+    const polyHealthy = polyBetween(c18, c25);
+    const polyOver = polyBetween(c25, c30);
+    const polyObese = polyBetween(c30, rightEdge);
+
+    // Axis ticks
+    const wTicks = [45, 60, 75, 90, 105, 120];
+    const hTicks = [150, 160, 170, 180, 190, 200];
+
+    const gridW = wTicks.map((kg) => {
+      const x = xOf(kg);
+      const lbl = isImp ? `${Math.round(kg * 2.20462)} lb` : `${kg} kg`;
+      return `
+        <line x1="${x.toFixed(1)}" y1="${padT}" x2="${x.toFixed(1)}" y2="${H - padB}" stroke="rgba(15,23,42,0.12)" stroke-dasharray="3 3"/>
+        <text x="${x.toFixed(1)}" y="${H - padB + 17}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text-muted)">${lbl}</text>
+      `;
+    }).join('');
+
+    const gridH = hTicks.map((cm) => {
+      const y = yOf(cm);
+      return `
+        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(15,23,42,0.12)" stroke-dasharray="3 3"/>
+        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" font-weight="600" fill="var(--text-muted)">${formatHeightShort(cm)}</text>
+      `;
+    }).join('');
+
+    const ux = xOf(userW);
+    const uy = yOf(userH);
+    const labelRight = ux < W - 180;
+    const tipX = labelRight ? ux + 12 : ux - 12;
+    const tipAnchor = labelRight ? 'start' : 'end';
+
+    let distNote = `You are inside the Healthy Weight zone (${formatIdealRange(metrics.minIdealKg, metrics.maxIdealKg)})!`;
+    if (userW < metrics.minIdealKg) {
+      const diff = Math.round((metrics.minIdealKg - userW) * 10) / 10;
+      distNote = `About ${formatWeightDisplay(diff)} below your Healthy Weight zone (${formatIdealRange(metrics.minIdealKg, metrics.maxIdealKg)}).`;
+    } else if (userW > metrics.maxIdealKg) {
+      const diff = Math.round((userW - metrics.maxIdealKg) * 10) / 10;
+      distNote = `About ${formatWeightDisplay(diff)} above your Healthy Weight zone (${formatIdealRange(metrics.minIdealKg, metrics.maxIdealKg)}).`;
+    }
+    $('#bmi-chart-position-note').textContent = `BMI ${metrics.bmi.toFixed(1)} (${metrics.bmiLabel}) · ${distNote}`;
+
+    $('#bmi-matrix-chart').innerHTML = `
+      <svg viewBox="0 0 ${W} ${H}" class="bmi-matrix-svg" role="img" aria-label="Healthy BMI Chart by Weight and Height">
+        <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" rx="10" fill="var(--bg-elevated)" />
+        <polygon points="${polyUnder}" fill="#38BDF8" opacity="0.28"/>
+        <polygon points="${polyHealthy}" fill="#10B981" opacity="0.34"/>
+        <polygon points="${polyOver}" fill="#F59E0B" opacity="0.30"/>
+        <polygon points="${polyObese}" fill="#EF4444" opacity="0.26"/>
+
+        ${gridW}
+        ${gridH}
+
+        <!-- Zone Labels -->
+        <text x="${xOf(48).toFixed(1)}" y="${yOf(192).toFixed(1)}" font-size="11" font-weight="800" fill="#0369A1">UNDER</text>
+        <text x="${xOf(67).toFixed(1)}" y="${yOf(182).toFixed(1)}" font-size="12" font-weight="800" fill="#047857">HEALTHY</text>
+        <text x="${xOf(85).toFixed(1)}" y="${yOf(173).toFixed(1)}" font-size="11" font-weight="800" fill="#B45309">OVER</text>
+        <text x="${xOf(108).toFixed(1)}" y="${yOf(162).toFixed(1)}" font-size="11" font-weight="800" fill="#B91C1C">OBESE</text>
+
+        <!-- Crosshairs to user's weight & height -->
+        <line x1="${ux.toFixed(1)}" y1="${uy.toFixed(1)}" x2="${ux.toFixed(1)}" y2="${H - padB}" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.55"/>
+        <line x1="${padL}" y1="${uy.toFixed(1)}" x2="${ux.toFixed(1)}" y2="${uy.toFixed(1)}" stroke="#0F172A" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.55"/>
+
+        <!-- Pulsing User Pin -->
+        <circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="9" fill="#146350" class="bmi-pin-pulse"/>
+        <circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="7" fill="#146350" stroke="#ffffff" stroke-width="2.5"/>
+
+        <!-- Floating User Tag -->
+        <text x="${tipX.toFixed(1)}" y="${(uy - 10).toFixed(1)}" text-anchor="${tipAnchor}" font-size="11.5" font-weight="800" fill="var(--text-primary)">
+          📍 You (${formatWeightDisplay(userW)} · BMI ${metrics.bmi.toFixed(1)})
+        </text>
+
+        <!-- Axis Titles -->
+        <text x="${(padL + plotW / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-secondary)">Weight (${isImp ? 'lbs' : 'kg'}) →</text>
+        <text x="16" y="${(padT + plotH / 2).toFixed(1)}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-secondary)" transform="rotate(-90 16 ${(padT + plotH / 2).toFixed(1)})">Height (${isImp ? 'ft / in' : 'cm'}) →</text>
+      </svg>
+    `;
+
+    // Healthy Weight by Height Reference Table
+    $('#bmi-table-unit-badge').textContent = isImp ? 'Imperial (lb / ft)' : 'Metric (kg / cm)';
+    const refHeights = [150, 155, 160, 165, 170, 175, 180, 185, 190, 195];
+    const closestH = refHeights.reduce((best, curr) => Math.abs(curr - userH) < Math.abs(best - userH) ? curr : best, refHeights[0]);
+    const fmtW = (kg) => isImp ? `${Math.round(kg * 2.20462)} lb` : `${Math.round(kg)} kg`;
+
+    $('#bmi-ref-tbody').innerHTML = refHeights.map((cm) => {
+      const hm2 = Math.pow(cm / 100, 2);
+      const w18 = 18.5 * hm2;
+      const w249 = 24.9 * hm2;
+      const w299 = 29.9 * hm2;
+      const isUser = cm === closestH;
+      return `
+        <tr class="${isUser ? 'user-height-row' : ''}">
+          <td>${isUser ? '📍 ' : ''}${formatHeightShort(cm)}</td>
+          <td>&lt; ${fmtW(w18)}</td>
+          <td class="healthy-col">${fmtW(w18)} – ${fmtW(w249)}</td>
+          <td>${fmtW(w249 + 0.5)} – ${fmtW(w299)}</td>
+          <td>≥ ${fmtW(30 * hm2)}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function evaluateHealthConditions(metrics) {
+    const v = state.vitals;
+    const p = state.profile;
+    const heightCm = Math.max(100, Number(p.heightCm) || 175);
+    const whtr = Math.round((v.waistCm / heightCm) * 100) / 100;
+    const actions = [];
+    let deductions = 0;
+
+    // 1. Blood Pressure & Resting Heart Rate
+    let bpStatus = 'healthy', bpLabel = 'Normal BP', bpText = 'Blood pressure is within the ideal ACC/AHA range (<120/80 mmHg).';
+    if (v.bpSys >= 140 || v.bpDia >= 90) {
+      bpStatus = 'danger'; bpLabel = 'High BP (Stage 2)'; deductions += 22;
+      bpText = 'Reading falls in Stage 2 Hypertension range (≥140/90). Please consult a physician and monitor daily.';
+      actions.push({ tag: '💓 BP Care', title: 'Reduce Sodium & Boost Potassium', text: 'Limit salt under 1,500–2,000mg/day; eat potassium-rich spinach, avocado, bananas & walk 30 min daily.' });
+    } else if (v.bpSys >= 130 || v.bpDia >= 80) {
+      bpStatus = 'warn'; bpLabel = 'Stage 1 Elevated BP'; deductions += 12;
+      bpText = 'Borderline / Stage 1 Hypertension (130–139 or 80–89 mmHg). Lifestyle adjustments strongly help.';
+      actions.push({ tag: '💓 BP Watch', title: 'DASH-Style Heart Habits', text: 'Pair Mediterranean/high-fiber meals with brisk walking and box-breathing stress recovery.' });
+    } else if (v.bpSys >= 120 && v.bpDia < 80) {
+      bpStatus = 'info'; bpLabel = 'Elevated BP'; deductions += 5;
+      bpText = 'Slightly above optimal (120–129 / <80 mmHg). Great time for preventive cardio and hydration.';
+    } else if (v.bpSys < 90 || v.bpDia < 60) {
+      bpStatus = 'warn'; bpLabel = 'Low BP (Hypotension)'; deductions += 8;
+      bpText = 'Blood pressure is below 90/60 mmHg. Ensure adequate hydration and electrolytes; check if dizzy.';
+      actions.push({ tag: '💧 Hydration', title: 'Maintain Electrolytes & Fluids', text: 'Drink water or coconut water steadily and avoid sudden standing if lightheaded.' });
+    }
+
+    let rhrNote = 'Optimal resting pulse';
+    if (v.rhr < 60) rhrNote = 'Athletic / low resting pulse';
+    else if (v.rhr > 100) {
+      rhrNote = 'Elevated resting heart rate (>100 bpm)';
+      deductions += 10;
+      if (bpStatus === 'healthy') bpStatus = 'warn';
+      actions.push({ tag: '❤️ Pulse', title: 'Check Elevated Resting Heart Rate', text: 'Reduce excess caffeine, prioritize 7–9h sleep, and check with a clinician if persistently >100 bpm.' });
+    } else if (v.rhr > 80) {
+      rhrNote = 'Slightly high normal—cardio helps lower RHR';
+      deductions += 3;
+    }
+
+    // 2. Blood Sugar & Diabetes Screening (Fasting Glucose + HbA1c)
+    let sugarStatus = 'healthy', sugarLabel = 'Healthy Glucose', sugarText = 'Fasting blood sugar and HbA1c are both in the healthy non-diabetic range.';
+    if (v.glucose >= 126 || v.hba1c >= 6.5) {
+      sugarStatus = 'danger'; sugarLabel = 'Diabetes Range'; deductions += 22;
+      sugarText = 'Fasting glucose ≥126 mg/dL or HbA1c ≥6.5% falls in the diabetic screening range. Schedule a medical evaluation.';
+      actions.push({ tag: '🩸 Glycemic', title: 'Low-Glycemic Meals & Post-Meal Walks', text: 'Prioritize high-fiber vegetables, legumes, lean proteins, and a 15-min walk after meals.' });
+    } else if (v.glucose >= 100 || v.hba1c >= 5.7) {
+      sugarStatus = 'warn'; sugarLabel = 'Prediabetes Watch'; deductions += 12;
+      sugarText = 'Fasting glucose (100–125) or HbA1c (5.7–6.4%) indicates early insulin resistance—highly reversible with diet & exercise!';
+      actions.push({ tag: '🩸 Blood Sugar', title: 'Boost Fiber & Strength Training', text: 'Aim for 30g+ daily fiber (oats, chia, chickpeas, greens) and 3×/week resistance workouts.' });
+    } else if (v.glucose < 70) {
+      sugarStatus = 'warn'; sugarLabel = 'Low Blood Sugar'; deductions += 10;
+      sugarText = 'Fasting glucose under 70 mg/dL (hypoglycemia range). Avoid overly long fasting windows.';
+    }
+
+    // 3. Cholesterol & Lipid Profile
+    const hdlMin = p.gender === 'female' ? 50 : 40;
+    let lipidStatus = 'healthy', lipidLabel = 'Healthy Lipids', lipidText = 'Total cholesterol, LDL, HDL, and triglycerides are all in favorable heart-healthy zones.';
+    if (v.cholTotal >= 240 || v.ldl >= 160 || v.trig >= 200) {
+      lipidStatus = 'danger'; lipidLabel = 'High Lipid Risk'; deductions += 18;
+      lipidText = 'Elevated LDL (≥160), Total (≥240), or Triglycerides (≥200 mg/dL). Discuss lipid management with a doctor.';
+      actions.push({ tag: '🧪 Lipids', title: 'Omega-3 & Soluble Fiber Boost', text: 'Add salmon/mackerel/chia/flaxseeds and oats/beans daily while cutting refined sugars and saturated fats.' });
+    } else if (v.cholTotal >= 200 || v.ldl >= 130 || v.trig >= 150 || v.hdl < hdlMin) {
+      lipidStatus = 'warn'; lipidLabel = 'Borderline Lipids'; deductions += 10;
+      lipidText = 'One or more cholesterol markers are borderline (or HDL is low). Healthy fats and aerobic exercise raise HDL and trim LDL.';
+      actions.push({ tag: '🧪 Cholesterol', title: 'Swap Saturated Fats for Olive Oil & Nuts', text: 'Focus on olive oil, walnuts/avocado, legumes, and 150 min/week of brisk cardio.' });
+    }
+
+    // 4. Body Composition (BMI + Waist-to-Height Ratio)
+    let bodyStatus = 'healthy', bodyLabel = `${metrics.bmiLabel} BMI`, bodyText = `BMI ${metrics.bmi.toFixed(1)} and Waist-to-Height Ratio ${whtr.toFixed(2)} reflect balanced body composition.`;
+    if (metrics.bmi >= 30 || whtr >= 0.6) {
+      bodyStatus = 'danger'; bodyLabel = 'High Metabolic Load'; deductions += 15;
+      bodyText = `BMI ${metrics.bmi.toFixed(1)} / WHtR ${whtr.toFixed(2)} (target <0.50). Steady calorie deficit and daily walking yield strong metabolic gains.`;
+      actions.push({ tag: '⚖️ Weight', title: 'Sustainable 450 kcal Deficit Plan', text: 'Select the "Lose Weight" goal in Health Profile and follow a 2-Week or Monthly Meal Deal.' });
+    } else if (metrics.bmi >= 25 || whtr >= 0.5) {
+      bodyStatus = 'warn'; bodyLabel = 'Moderate Central Weight'; deductions += 7;
+      bodyText = `BMI ${metrics.bmi.toFixed(1)} / WHtR ${whtr.toFixed(2)} (optimal WHtR <0.50). High-protein whole foods + core strength trim visceral fat.`;
+    } else if (metrics.bmi < 18.5) {
+      bodyStatus = 'info'; bodyLabel = 'Underweight BMI'; deductions += 7;
+      bodyText = `BMI ${metrics.bmi.toFixed(1)} is below 18.5. Add nutrient-dense healthy fats (avocado, seeds, eggs, salmon) and strength sets.`;
+    }
+
+    // 5. Oxygen, Hemoglobin & Sleep Recovery
+    const hbMin = p.gender === 'female' ? 12.0 : 13.5;
+    const hbMax = p.gender === 'female' ? 15.5 : 17.5;
+    let vitalStatus = 'healthy', vitalLabel = 'Strong Vitals & Sleep';
+    const vitalNotes = [];
+
+    if (v.spo2 <= 90) {
+      vitalStatus = 'danger'; vitalLabel = 'Low Oxygen Alert'; deductions += 25;
+      vitalNotes.push(`SpO₂ ${v.spo2}% is critically low (normal 95–100%)—seek urgent medical evaluation.`);
+    } else if (v.spo2 < 95) {
+      vitalStatus = 'warn'; vitalLabel = 'Borderline SpO₂'; deductions += 10;
+      vitalNotes.push(`SpO₂ ${v.spo2}% is slightly below 95%. Recheck calmly and consult a doctor if short of breath.`);
+    }
+
+    if (v.hemoglobin < hbMin) {
+      if (vitalStatus === 'healthy') { vitalStatus = 'warn'; vitalLabel = 'Low Hemoglobin'; }
+      deductions += 10;
+      vitalNotes.push(`Hemoglobin ${v.hemoglobin} g/dL is below typical ${p.gender === 'female' ? 'female' : 'male'} range (${hbMin}–${hbMax}).`);
+      actions.push({ tag: '🩸 Iron', title: 'Iron + Vitamin C Pairing', text: 'Eat spinach, lentils, lean beef/duck/mussels paired with Vitamin C (bell pepper, lemon, orange) to boost iron uptake.' });
+    } else if (v.hemoglobin > hbMax) {
+      if (vitalStatus === 'healthy') { vitalStatus = 'info'; vitalLabel = 'High Hemoglobin'; }
+      deductions += 5;
+      vitalNotes.push(`Hemoglobin ${v.hemoglobin} g/dL is above typical range (${hbMin}–${hbMax}); stay well hydrated and review with a doctor.`);
+    }
+
+    if (v.sleepHrs < 6.5) {
+      if (vitalStatus === 'healthy') { vitalStatus = 'warn'; vitalLabel = 'Sleep Deficit'; }
+      deductions += 7;
+      vitalNotes.push(`Sleeping ${v.sleepHrs}h/night raises cortisol and appetite hormones (aim for 7–9h).`);
+      actions.push({ tag: '😴 Sleep', title: 'Wind-Down Routine for 7.5h+ Sleep', text: 'Try the Box Breathing cool-down exercise before bed and avoid caffeine 8 hours before sleep.' });
+    } else if (v.sleepHrs > 9.5) {
+      vitalNotes.push(`Sleep duration (${v.sleepHrs}h) is above typical 7–9h adult range.`);
+    }
+
+    const vitalText = vitalNotes.length
+      ? vitalNotes.join(' ')
+      : `Oxygen (${v.spo2}%), hemoglobin (${v.hemoglobin} g/dL), and sleep (${v.sleepHrs}h) all support strong energy and recovery.`;
+
+    if (actions.length === 0) {
+      actions.push({
+        tag: '🌟 Keep Going',
+        title: 'Maintain Your Healthy Rhythm',
+        text: 'All checked blood & regular biomarkers sit in healthy ranges! Keep saving dated logs and exporting JSON monthly to track long-term wellness.'
+      });
+    }
+
+    const score = Math.max(20, Math.min(100, 100 - deductions));
+    const cards = [
+      {
+        emoji: '💓',
+        title: 'Blood Pressure & Pulse',
+        status: bpStatus,
+        badge: bpLabel,
+        metrics: [`BP: ${v.bpSys}/${v.bpDia} mmHg`, `Pulse: ${v.rhr} bpm`],
+        detail: `${bpText} (${rhrNote}).`,
+        range: 'Normal: BP <120/80 mmHg · Resting HR 60–80 bpm'
+      },
+      {
+        emoji: '🩸',
+        title: 'Blood Sugar & Diabetes Check',
+        status: sugarStatus,
+        badge: sugarLabel,
+        metrics: [`Fasting Glucose: ${v.glucose} mg/dL`, `HbA1c: ${v.hba1c}%`],
+        detail: sugarText,
+        range: 'Normal: Fasting 70–99 mg/dL · HbA1c <5.7%'
+      },
+      {
+        emoji: '🧪',
+        title: 'Cholesterol & Lipid Panel',
+        status: lipidStatus,
+        badge: lipidLabel,
+        metrics: [`Total: ${v.cholTotal}`, `LDL: ${v.ldl}`, `HDL: ${v.hdl}`, `TG: ${v.trig} mg/dL`],
+        detail: lipidText,
+        range: `Desirable: Total <200 · LDL <100 · HDL ≥${hdlMin} · TG <150`
+      },
+      {
+        emoji: '⚖️',
+        title: 'Body Composition & Waist',
+        status: bodyStatus,
+        badge: bodyLabel,
+        metrics: [`BMI: ${metrics.bmi.toFixed(1)}`, `WHtR: ${whtr.toFixed(2)}`, `Waist: ${v.waistCm} cm`],
+        detail: bodyText,
+        range: 'Healthy: BMI 18.5–24.9 · Waist-to-Height Ratio <0.50'
+      },
+      {
+        emoji: '🫁',
+        title: 'Oxygen, Hemoglobin & Sleep',
+        status: vitalStatus,
+        badge: vitalLabel,
+        metrics: [`SpO₂: ${v.spo2}%`, `Hb: ${v.hemoglobin} g/dL`, `Sleep: ${v.sleepHrs}h`],
+        detail: vitalText,
+        range: `Normal: SpO₂ 95–100% · Hb ${hbMin}–${hbMax} g/dL · Sleep 7–9h`
+      }
+    ];
+
+    return { score, cards, actions };
+  }
+
+  function renderCheckupPanel(metrics) {
+    renderHealthyBMIChart(metrics);
+    const result = evaluateHealthConditions(metrics);
+
+    const scoreEl = $('#checkup-overall-score');
+    scoreEl.textContent = result.score;
+    scoreEl.className = 'score-ring-val';
+    if (result.score >= 85) {
+      $('#checkup-overall-label').textContent = '🌟 Optimal Health';
+      $('#checkup-overall-sub').textContent = 'All key vitals & blood numbers look great';
+    } else if (result.score >= 65) {
+      scoreEl.classList.add('score-warn');
+      $('#checkup-overall-label').textContent = '⚠️ Watch Items Found';
+      $('#checkup-overall-sub').textContent = 'Review highlighted markers & tips below';
+    } else {
+      scoreEl.classList.add('score-danger');
+      $('#checkup-overall-label').textContent = '🚨 Medical Review Advised';
+      $('#checkup-overall-sub').textContent = 'Share these flagged readings with a clinician';
+    }
+
+    const badgeClassMap = {
+      healthy: 'badge-healthy',
+      warn: 'badge-warn',
+      danger: 'badge-danger',
+      info: 'badge-info'
+    };
+
+    $('#condition-cards-grid').innerHTML = result.cards.map((c) => `
+      <article class="cond-card status-${c.status}">
+        <div class="cond-banner">
+          <div class="cond-banner-left">
+            <div class="cond-emoji" aria-hidden="true">${c.emoji}</div>
+            <h3>${escapeHTML(c.title)}</h3>
+          </div>
+          <span class="badge ${badgeClassMap[c.status] || 'badge-info'}">${escapeHTML(c.badge)}</span>
+        </div>
+        <div class="cond-body">
+          <div class="cond-metrics-row">
+            ${c.metrics.map((m) => `<span class="cond-metric-chip">${escapeHTML(m)}</span>`).join('')}
+          </div>
+          <p class="cond-detail">${escapeHTML(c.detail)}</p>
+          <span class="cond-range-note">📏 ${escapeHTML(c.range)}</span>
+        </div>
+      </article>
+    `).join('');
+
+    $('#action-plan-count').textContent = `${result.actions.length} ${result.actions.length === 1 ? 'Tip' : 'Tips'}`;
+    $('#checkup-action-list').innerHTML = result.actions.map((a) => `
+      <div class="milestone-item">
+        <span class="milestone-badge">${escapeHTML(a.tag)}</span>
+        <div class="milestone-body">
+          <strong>${escapeHTML(a.title)}</strong>
+          <p>${escapeHTML(a.text)}</p>
+        </div>
+      </div>
+    `).join('');
   }
 
   function renderMealsPanel(metrics, activeMeals) {
@@ -1538,21 +2002,25 @@
 
       return `
         <article class="exercise-card ex-cat-${ex.category} ${isComplete ? 'completed' : ''}">
+          <div class="exercise-gif-stage" data-demo-ex-id="${ex.id}" role="button" tabindex="0" title="Click to enlarge ${escapeHTML(ex.name)} visual demo">
+            <img src="${ex.gif}" alt="${escapeHTML(ex.name)} animated movement demo" class="exercise-gif-img" loading="lazy" />
+            <div class="gif-overlay-top">
+              <div class="ng-badges-row">
+                <span class="gif-live-pill">${catLabels[ex.category] || '🏋️ Workout'}</span>
+                <span class="badge ${ex.difficulty === 'Beginner' ? 'badge-healthy' : 'badge-warn'}">${ex.difficulty}</span>
+              </div>
+              <span class="gif-live-pill">🔥 ~${ex.kcalPerSession} kcal</span>
+            </div>
+            <span class="gif-zoom-hint">🔍 View Demo</span>
+          </div>
+
           <div class="exercise-banner">
             <div class="exercise-head-left">
               <div class="ex-emoji-medallion" aria-hidden="true">${ex.emoji || '🏋️'}</div>
               <div>
-                <div class="ng-badges-row" style="margin-bottom:4px;">
-                  <span class="badge badge-accent">${catLabels[ex.category] || '🏋️ Workout'}</span>
-                  <span class="badge ${ex.difficulty === 'Beginner' ? 'badge-healthy' : 'badge-warn'}">${ex.difficulty}</span>
-                </div>
                 <h3>${escapeHTML(ex.name)}</h3>
                 <span class="muted small">🎯 ${escapeHTML(ex.muscles)}</span>
               </div>
-            </div>
-            <div class="ng-kcal-pill">
-              <strong>🔥 ${ex.kcalPerSession}</strong>
-              <small>est. kcal</small>
             </div>
           </div>
 
@@ -1864,6 +2332,24 @@
     });
   }
 
+  function openExerciseDemoModal(exId) {
+    const ex = EXERCISES.find((item) => item.id === exId);
+    if (!ex) return;
+    state.demoExerciseId = ex.id;
+    $('#demo-modal-title').textContent = `${ex.emoji || '🏋️'} ${ex.name}`;
+    $('#demo-modal-body').innerHTML = `
+      <img src="${ex.gif}" alt="${escapeHTML(ex.name)} visual demo" class="demo-modal-gif" />
+      <div class="ex-telemetry-strip" style="margin-bottom:12px;">
+        <div class="ex-tel-cell"><b>🔁 ${ex.sets} ${ex.sets === 1 ? 'Set' : 'Sets'}</b><span>Volume</span></div>
+        <div class="ex-tel-cell"><b>🎯 ${escapeHTML(ex.repsOrHold)}</b><span>Target</span></div>
+        <div class="ex-tel-cell"><b>⏱ ${ex.durationMin} min</b><span>${ex.restSec > 0 ? `${ex.restSec}s rest` : 'Continuous'}</span></div>
+      </div>
+      <p style="margin-bottom:8px;"><strong>🎯 Target Muscles:</strong> ${escapeHTML(ex.muscles)} · <strong>🔥 Est. Burn:</strong> ~${ex.kcalPerSession} kcal</p>
+      <p><strong>💡 Form Cue:</strong> ${escapeHTML(ex.tip)}</p>
+    `;
+    $('#exercise-demo-modal').classList.remove('hidden');
+  }
+
   function showToast(message) {
     const el = document.createElement('div');
     el.className = 'toast';
@@ -1956,6 +2442,18 @@
 
     $('#btn-schedule-deal').addEventListener('click', scheduleDealIntoDateTrace);
     $('#btn-export-deal-json').addEventListener('click', exportJSON);
+
+    // Vitals & Blood Condition Calculator events
+    $('#vitals-form').addEventListener('input', readVitalsInputsIntoState);
+    $('#btn-reset-vitals').addEventListener('click', () => {
+      state.vitals = { ...DEFAULT_VITALS };
+      syncVitalsInputsFromState();
+      saveToStorage();
+      renderCheckupPanel(computeMetrics());
+      showToast('Reset blood & vital inputs to healthy baseline values.');
+    });
+    $('#btn-save-vitals-day').addEventListener('click', () => saveCurrentDateLog(false));
+    $('#btn-export-vitals-json').addEventListener('click', exportJSON);
 
     // Veg, Fruits & Nuts Nutrition Guide controls
     $('#nutrition-category-pills').addEventListener('click', (e) => {
@@ -2106,7 +2604,37 @@
         const lbl = timerBtn.dataset.timerLabel || 'Exercise Timer';
         setTimerDuration(sec, lbl);
         startTimer();
+        return;
       }
+
+      const demoStage = e.target.closest('[data-demo-ex-id]');
+      if (demoStage) {
+        openExerciseDemoModal(demoStage.dataset.demoExId);
+      }
+    });
+
+    $('#exercise-list').addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const demoStage = e.target.closest('[data-demo-ex-id]');
+      if (demoStage) {
+        e.preventDefault();
+        openExerciseDemoModal(demoStage.dataset.demoExId);
+      }
+    });
+
+    const closeDemoModal = () => {
+      state.demoExerciseId = null;
+      $('#exercise-demo-modal').classList.add('hidden');
+    };
+    $('#btn-close-demo-modal').addEventListener('click', closeDemoModal);
+    $('#btn-demo-close').addEventListener('click', closeDemoModal);
+    $('#btn-demo-start-timer').addEventListener('click', () => {
+      const ex = EXERCISES.find((item) => item.id === state.demoExerciseId);
+      if (ex) {
+        setTimerDuration(ex.timerSec, ex.name);
+        startTimer();
+      }
+      closeDemoModal();
     });
 
     // Timer controls
@@ -2204,6 +2732,7 @@
     populateStaticOptions();
     loadFromStorage();
     syncProfileInputsFromState();
+    syncVitalsInputsFromState();
     bindEvents();
     loadDateIntoWorkspace(todayISO());
   }

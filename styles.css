@@ -2066,12 +2066,93 @@ p { margin: 0; }
 }
 
 .exercise-banner {
-  padding: 16px 18px 14px;
+  padding: 14px 18px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+}
+
+.exercise-gif-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 18 / 11;
+  overflow: hidden;
+  cursor: pointer;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
+  background: var(--bg-elevated);
+}
+
+.exercise-gif-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.exercise-card:hover .exercise-gif-img {
+  transform: scale(1.04);
+}
+
+.gif-overlay-top {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.gif-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.gif-zoom-hint {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  opacity: 0.85;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.exercise-gif-stage:hover .gif-zoom-hint {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.demo-modal-card {
+  max-width: 560px;
+}
+
+.demo-modal-gif {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  display: block;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
 }
 
 .ex-cat-cardio .exercise-banner { background: linear-gradient(135deg, rgba(244, 63, 94, 0.16), rgba(251, 146, 60, 0.06)); }
@@ -2439,6 +2520,226 @@ p { margin: 0; }
 }
 
 /* ==========================================================================
+   Healthy BMI Chart & Blood / Vitals Condition Calculator
+   ========================================================================== */
+.checkup-score-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  min-width: 225px;
+}
+
+.score-ring-val {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(135deg, #10b981, #146350);
+  box-shadow: 0 8px 18px -6px rgba(16, 185, 129, 0.55);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-ring-val.score-warn {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+  box-shadow: 0 8px 18px -6px rgba(245, 158, 11, 0.55);
+}
+
+.score-ring-val.score-danger {
+  background: linear-gradient(135deg, #ef4444, #be123c);
+  box-shadow: 0 8px 18px -6px rgba(239, 68, 68, 0.55);
+}
+
+.checkup-score-box strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.checkup-score-box small {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.bmi-matrix-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.bmi-matrix-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+}
+
+.bmi-pin-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bmiPulse 1.8s ease-out infinite;
+}
+
+@keyframes bmiPulse {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+.bmi-ref-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.bmi-ref-table th,
+.bmi-ref-table td {
+  padding: 8px 8px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bmi-ref-table tr.user-height-row {
+  background: var(--brand-soft);
+  font-weight: 700;
+}
+
+.bmi-ref-table td.healthy-col {
+  color: var(--status-healthy-ink);
+  font-weight: 700;
+}
+
+.vitals-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 14px;
+}
+
+.vitals-section-title {
+  grid-column: span 2;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+  padding: 7px 12px;
+  border-radius: 10px;
+  margin-top: 4px;
+}
+
+.condition-card-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cond-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  box-shadow: 0 4px 14px -4px rgba(16, 42, 32, 0.07);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cond-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.cond-banner {
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+}
+
+.cond-card.status-healthy .cond-banner {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(20, 184, 166, 0.05));
+}
+.cond-card.status-warn .cond-banner {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(251, 146, 60, 0.06));
+}
+.cond-card.status-danger .cond-banner {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(244, 63, 94, 0.06));
+}
+.cond-card.status-info .cond-banner {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(99, 102, 241, 0.06));
+}
+
+.cond-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.cond-emoji {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-surface) 90%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  place-items: center;
+  font-size: 1.45rem;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .cond-emoji {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.cond-body {
+  padding: 13px 16px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cond-metrics-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cond-metric-chip {
+  font-size: 0.77rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.cond-detail {
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.cond-range-note {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
    Modal & Toast
    ========================================================================== */
 .modal-backdrop {
@@ -2573,10 +2874,12 @@ p { margin: 0; }
   .deal-card-nutrition {
     grid-template-columns: repeat(2, 1fr);
   }
-  .form-grid {
+  .form-grid,
+  .vitals-form-grid {
     grid-template-columns: 1fr;
   }
-  .form-span-2 {
+  .form-span-2,
+  .vitals-section-title {
     grid-column: span 1;
   }
   .topbar-inner {

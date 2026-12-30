@@ -112,6 +112,9 @@
       <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="profile">
         <span class="tab-icon">🧬</span> Health Profile
       </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="checkup">
+        <span class="tab-icon">🩺</span> BMI & Blood Check
+      </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="meals">
         <span class="tab-icon">🥗</span> Diet Plan
       </button>
@@ -350,6 +353,160 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 1B: HEALTHY BMI CHART & BLOOD / VITALS CONDITION CALCULATOR ================= -->
+    <section class="tab-panel" id="panel-checkup" role="tabpanel">
+      <div class="nutrition-hero-banner checkup-hero">
+        <div>
+          <div class="deal-hero-badges">
+            <span class="badge badge-healthy">📊 Healthy BMI Weight-Height Chart</span>
+            <span class="badge badge-danger">🩸 Blood Sugar & Lipid Check</span>
+            <span class="badge badge-info">💓 BP, Heart Rate & SpO₂</span>
+          </div>
+          <h2>🩺 Healthy BMI Chart & Blood Condition Calculator</h2>
+          <p class="muted">Visualize your exact position on the clinical Height × Weight BMI chart and run a complete condition check using your blood numbers, waist, resting heart rate, oxygen, hemoglobin & sleep.</p>
+        </div>
+        <div class="checkup-score-box" id="checkup-score-box">
+          <div class="score-ring-val" id="checkup-overall-score">96</div>
+          <div>
+            <strong id="checkup-overall-label">Optimal Range</strong>
+            <small id="checkup-overall-sub">All key markers look healthy</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- PART 1: INTERACTIVE HEALTHY BMI CHART BY WEIGHT & HEIGHT -->
+      <div class="grid-two-asymmetric" style="margin-bottom: 20px;">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>📊 Interactive Healthy BMI Chart (Weight × Height)</h3>
+              <p class="muted" id="bmi-chart-position-note">Live marker plotted from your profile weight & height.</p>
+            </div>
+            <div class="bmi-legend">
+              <span><i style="background:#38BDF8"></i>Under (&lt;18.5)</span>
+              <span><i style="background:#10B981"></i>Healthy (18.5–24.9)</span>
+              <span><i style="background:#F59E0B"></i>Over (25–29.9)</span>
+              <span><i style="background:#EF4444"></i>Obese (30+)</span>
+            </div>
+          </div>
+          <div class="bmi-matrix-wrap" id="bmi-matrix-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header compact">
+            <h3>📏 Healthy Weight by Height Reference</h3>
+            <span class="badge badge-healthy" id="bmi-table-unit-badge">Metric</span>
+          </div>
+          <div class="table-wrap bmi-ref-scroll">
+            <table class="history-table bmi-ref-table">
+              <thead>
+                <tr>
+                  <th>Height</th>
+                  <th>Under</th>
+                  <th>Healthy 💚</th>
+                  <th>Over</th>
+                  <th>Obese</th>
+                </tr>
+              </thead>
+              <tbody id="bmi-ref-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PART 2: BLOOD NUMBERS & REGULAR VITALS CONDITION CALCULATOR -->
+      <div class="grid-two-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>🧪 Enter Blood Numbers & Regular Health Vitals</h3>
+              <p class="muted">Weight & height sync automatically from your Health Profile. Edit any lab or daily number to check conditions instantly.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-vitals">↺ Healthy Defaults</button>
+          </div>
+
+          <form id="vitals-form" class="vitals-form-grid" novalidate>
+            <div class="vitals-section-title">💓 Blood Pressure & Heart</div>
+            <div class="form-group">
+              <label for="v-bp-sys">Systolic BP (top, mmHg)</label>
+              <input type="number" id="v-bp-sys" min="60" max="240" step="1" value="118" />
+            </div>
+            <div class="form-group">
+              <label for="v-bp-dia">Diastolic BP (bottom, mmHg)</label>
+              <input type="number" id="v-bp-dia" min="40" max="150" step="1" value="76" />
+            </div>
+            <div class="form-group">
+              <label for="v-rhr">Resting Heart Rate (bpm)</label>
+              <input type="number" id="v-rhr" min="35" max="180" step="1" value="68" />
+            </div>
+            <div class="form-group">
+              <label for="v-spo2">Blood Oxygen SpO₂ (%)</label>
+              <input type="number" id="v-spo2" min="70" max="100" step="1" value="98" />
+            </div>
+
+            <div class="vitals-section-title">🩸 Blood Sugar & Blood Count</div>
+            <div class="form-group">
+              <label for="v-glucose">Fasting Blood Glucose (mg/dL)</label>
+              <input type="number" id="v-glucose" min="40" max="400" step="1" value="92" />
+            </div>
+            <div class="form-group">
+              <label for="v-hba1c">HbA1c (3-mo avg, %)</label>
+              <input type="number" id="v-hba1c" min="3.5" max="15" step="0.1" value="5.3" />
+            </div>
+            <div class="form-group">
+              <label for="v-hemoglobin">Hemoglobin (g/dL)</label>
+              <input type="number" id="v-hemoglobin" min="5" max="22" step="0.1" value="14.5" />
+            </div>
+            <div class="form-group">
+              <label for="v-waist">Waist Circumference (cm)</label>
+              <input type="number" id="v-waist" min="45" max="180" step="1" value="81" />
+            </div>
+
+            <div class="vitals-section-title">🧪 Cholesterol / Lipid Panel & Sleep</div>
+            <div class="form-group">
+              <label for="v-chol-total">Total Cholesterol (mg/dL)</label>
+              <input type="number" id="v-chol-total" min="80" max="450" step="1" value="178" />
+            </div>
+            <div class="form-group">
+              <label for="v-ldl">LDL "Bad" Cholesterol (mg/dL)</label>
+              <input type="number" id="v-ldl" min="30" max="320" step="1" value="95" />
+            </div>
+            <div class="form-group">
+              <label for="v-hdl">HDL "Good" Cholesterol (mg/dL)</label>
+              <input type="number" id="v-hdl" min="15" max="130" step="1" value="58" />
+            </div>
+            <div class="form-group">
+              <label for="v-trig">Triglycerides (mg/dL)</label>
+              <input type="number" id="v-trig" min="30" max="800" step="1" value="110" />
+            </div>
+            <div class="form-group form-span-2">
+              <label for="v-sleep">Average Sleep Duration (hours / night)</label>
+              <input type="number" id="v-sleep" min="2" max="14" step="0.5" value="7.5" />
+            </div>
+          </form>
+
+          <div class="form-footer-actions">
+            <button type="button" class="btn btn-primary" id="btn-save-vitals-day">💾 Save Blood & Health Check to Active Date</button>
+            <button type="button" class="btn btn-outline" id="btn-export-vitals-json">⬇ Export JSON</button>
+          </div>
+          <p class="muted small" style="margin-top: 10px;">ℹ️ Uses standard WHO, ACC/AHA & ADA wellness reference ranges for educational screening only—not a medical diagnosis. Consult a healthcare professional for clinical advice.</p>
+        </div>
+
+        <!-- Live Condition Check Cards & Personalized Action Plan -->
+        <div class="stack-col">
+          <div class="condition-card-grid" id="condition-cards-grid"></div>
+
+          <div class="card">
+            <div class="card-header compact">
+              <h3>🎯 Personalized Health Action Plan</h3>
+              <span class="badge badge-accent" id="action-plan-count">0 Tips</span>
+            </div>
+            <div class="milestone-list" id="checkup-action-list"></div>
           </div>
         </div>
       </div>
@@ -755,6 +912,21 @@
         <button type="button" class="btn btn-outline" id="btn-import-cancel">Cancel</button>
         <button type="button" class="btn btn-secondary" id="btn-import-merge">Merge by Date</button>
         <button type="button" class="btn btn-primary" id="btn-import-replace">Replace All Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exercise Visual GIF Demo Modal -->
+  <div class="modal-backdrop hidden" id="exercise-demo-modal" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
+    <div class="modal-card demo-modal-card">
+      <div class="modal-header">
+        <h3 id="demo-modal-title">Exercise Visual Demo</h3>
+        <button type="button" class="icon-btn" id="btn-close-demo-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="demo-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-demo-close">Close</button>
+        <button type="button" class="btn btn-primary" id="btn-demo-start-timer">▶ Start Exercise Timer</button>
       </div>
     </div>
   </div>

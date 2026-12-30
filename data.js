@@ -974,6 +974,11 @@ window.MEALDEAL_DATA = (() => {
     }
   ];
 
+  // Attach local animated exercise demo GIFs to every exercise
+  EXERCISES.forEach((ex) => {
+    ex.gif = `assets/exercises/${ex.id}.gif`;
+  });
+
   // Comprehensive Vegetables, Fruits & Nuts/Seeds Nutrition Database (Values per 100g)
   const NUTRITION_GUIDE = [
     // ================= VEGETABLES =================
