@@ -876,7 +876,7 @@
       $('#allergy-banner-text').textContent = 'No allergies selected. Showing full meal recommendations for your diet preference.';
     }
 
-    // Meal cards (vibrant bento card grid with full nutrition facts)
+    // Meal cards (lush tinted banner + unified macro ribbon + floating emoji medallion)
     const container = $('#meal-list');
     container.innerHTML = activeMeals.map(({ slot, meal }) => {
       const isEaten = Boolean(state.currentDay.eaten[slot.key]);
@@ -886,7 +886,7 @@
 
       return `
         <article class="meal-card ${isEaten ? 'eaten' : ''}" data-slot="${slot.key}">
-          <div class="meal-top">
+          <div class="meal-banner">
             <div class="meal-head-left">
               <div class="meal-emoji-medallion" aria-hidden="true">${meal.emoji}</div>
               <div>
@@ -898,33 +898,37 @@
                 <h3 class="meal-title">${escapeHTML(meal.name)}</h3>
               </div>
             </div>
-            <div class="meal-cost-pill">${formatMoney(meal.costUSD)}</div>
+            <div class="meal-price-stack">
+              <div class="meal-cost-pill">${formatMoney(meal.costUSD)}</div>
+              <span class="meal-kcal-chip">🔥 ${meal.calories} kcal</span>
+            </div>
           </div>
 
-          <div class="nutrition-pill-grid">
-            <div class="np-tile"><b>🔥 ${meal.calories}</b><span>kcal</span></div>
-            <div class="np-tile"><b>💪 ${meal.protein}g</b><span>Protein</span></div>
-            <div class="np-tile"><b>🌾 ${meal.carbs}g</b><span>Carbs</span></div>
-            <div class="np-tile"><b>🥑 ${meal.fat}g</b><span>Fat</span></div>
-            <div class="np-tile"><b>🌿 ${meal.fiber || 5}g</b><span>Fiber</span></div>
-          </div>
+          <div class="meal-body">
+            <div class="macro-ribbon">
+              <div class="macro-ribbon-cell"><b class="c-protein">💪 ${meal.protein}g</b><span>Protein</span></div>
+              <div class="macro-ribbon-cell"><b class="c-carbs">🌾 ${meal.carbs}g</b><span>Carbs</span></div>
+              <div class="macro-ribbon-cell"><b class="c-fat">🥑 ${meal.fat}g</b><span>Fat</span></div>
+              <div class="macro-ribbon-cell"><b class="c-fiber">🌿 ${meal.fiber || 5}g</b><span>Fiber</span></div>
+            </div>
 
-          <div class="vitamin-strip">
-            <span>✨</span>
-            <span>Key Nutrients: ${escapeHTML(meal.vitamins || 'Vit C, Potassium, Iron')}</span>
-          </div>
+            <div class="vitamin-strip">
+              <span>✨</span>
+              <span>${escapeHTML(meal.vitamins || 'Vit C, Potassium, Iron')}</span>
+            </div>
 
-          <div class="meal-ingredients">
-            ${meal.ingredients.map((ing) => `<span class="ing-tag">🥗 ${escapeHTML(ing)}</span>`).join('')}
-          </div>
+            <div class="meal-ingredients">
+              ${meal.ingredients.map((ing) => `<span class="ing-tag">🥗 ${escapeHTML(ing)}</span>`).join('')}
+            </div>
 
-          <p class="meal-benefit">💚 ${escapeHTML(meal.benefit)}</p>
+            <p class="meal-benefit">💚 ${escapeHTML(meal.benefit)}</p>
 
-          <div class="meal-bottom">
-            <button type="button" class="btn btn-outline btn-sm" data-swap-slot="${slot.key}">↻ Swap Meal</button>
-            <button type="button" class="eaten-toggle ${isEaten ? 'checked' : ''}" data-eaten-slot="${slot.key}">
-              ${isEaten ? '✅ Eaten' : '🍽️ Mark Eaten'}
-            </button>
+            <div class="meal-bottom">
+              <button type="button" class="btn btn-outline btn-sm" data-swap-slot="${slot.key}">↻ Swap Meal</button>
+              <button type="button" class="eaten-toggle ${isEaten ? 'checked' : ''}" data-eaten-slot="${slot.key}">
+                ${isEaten ? '✅ Eaten' : '🍽️ Mark Eaten'}
+              </button>
+            </div>
           </div>
         </article>
       `;
@@ -1226,7 +1230,7 @@
       </div>
     `;
 
-    // Side-by-Side Comparison Cards (2 Weeks vs Monthly vs Yearly) with full Nutrition Details
+    // Side-by-Side Comparison Cards (2 Weeks vs Monthly vs Yearly) with tinted headers & macro ribbons
     const dealRibbons = {
       '2weeks': '⚡ Quick Reset',
       monthly: '⭐ Most Popular',
@@ -1237,25 +1241,30 @@
       const selected = key === activeHorizon;
       return `
         <div class="deal-compare-card ${selected ? 'selected' : ''}" data-select-horizon="${key}" role="button" tabindex="0">
-          <div class="compare-top">
-            <span class="deal-card-ribbon">${dealRibbons[key]}</span>
-            <span class="badge ${selected ? 'badge-healthy' : 'badge-accent'}">Save ${Math.round(p.cfg.discount * 100)}%</span>
-          </div>
-          <div>
-            <strong>${p.cfg.shortLabel} Meal Deal (${p.cfg.days} Days)</strong>
-            <div style="margin-top:4px;">
-              <span class="compare-price">${formatMoney(p.dealTotalUSD)}</span>
-              <span class="compare-strike">${formatMoney(p.regularTotalUSD)}</span>
+          <div class="deal-compare-head">
+            <div class="compare-top">
+              <span class="deal-card-ribbon">${dealRibbons[key]}</span>
+              <span class="badge ${selected ? 'badge-healthy' : 'badge-accent'}">Save ${Math.round(p.cfg.discount * 100)}%</span>
+            </div>
+            <div style="margin-top:10px;">
+              <strong>${p.cfg.shortLabel} Meal Deal · ${p.cfg.days} Days</strong>
+              <div style="margin-top:4px;">
+                <span class="compare-price">${formatMoney(p.dealTotalUSD)}</span>
+                <span class="compare-strike">${formatMoney(p.regularTotalUSD)}</span>
+              </div>
             </div>
           </div>
-          <div class="compare-meta">
-            💰 ${formatMoney(p.effectiveDailyUSD)}/day · Save <strong>${formatMoney(p.savingsUSD)}</strong>
-          </div>
-          <div class="deal-card-nutrition">
-            <div class="dcn-item"><b>🔥 ${p.avgDailyCalories}</b><span>kcal/day</span></div>
-            <div class="dcn-item"><b>💪 ${p.avgDailyProteinG}g</b><span>Protein</span></div>
-            <div class="dcn-item"><b>🌾 ${p.avgDailyCarbsG}g</b><span>Carbs</span></div>
-            <div class="dcn-item"><b>🌿 ${p.avgDailyFiberG}g</b><span>Fiber</span></div>
+          <div class="deal-compare-body">
+            <div class="compare-meta">
+              💰 <strong>${formatMoney(p.effectiveDailyUSD)}</strong>/day · Save <strong>${formatMoney(p.savingsUSD)}</strong>
+            </div>
+            <div class="macro-ribbon" style="margin-bottom:0;">
+              <div class="macro-ribbon-cell"><b>🔥 ${p.avgDailyCalories}</b><span>kcal/d</span></div>
+              <div class="macro-ribbon-cell"><b class="c-protein">💪 ${p.avgDailyProteinG}g</b><span>Protein</span></div>
+              <div class="macro-ribbon-cell"><b class="c-carbs">🌾 ${p.avgDailyCarbsG}g</b><span>Carbs</span></div>
+              <div class="macro-ribbon-cell"><b class="c-fiber">🌿 ${p.avgDailyFiberG}g</b><span>Fiber</span></div>
+            </div>
+            <div class="deal-card-cta">${selected ? '✓ Active Selected Plan' : `Select ${p.cfg.shortLabel} Deal →`}</div>
           </div>
         </div>
       `;
@@ -1296,15 +1305,17 @@
             <span class="schedule-day-title">${displayDayLabel}</span>
             <span class="schedule-day-cost">${formatMoney(discountedDayUSD)}</span>
           </div>
-          <ul class="schedule-meals-mini">
-            <li><strong>BF</strong><span>${bf.emoji} ${escapeHTML(bf.name)}</span></li>
-            <li><strong>LN</strong><span>${ln.emoji} ${escapeHTML(ln.name)}</span></li>
-            <li><strong>DN</strong><span>${dn.emoji} ${escapeHTML(dn.name)}</span></li>
-            <li><strong>SN</strong><span>${sn1.emoji} ${escapeHTML(sn1.name)} + ${sn2.emoji} ${escapeHTML(sn2.name)}</span></li>
-          </ul>
-          <div class="schedule-day-foot">
-            <span>🔥 ${day.totalCalories} kcal · 💪 ${day.totalProtein}g · 🌾 ${day.totalCarbs}g · 🌿 ${day.totalFiber}g</span>
-            <button type="button" class="btn btn-secondary btn-sm" data-apply-deal-day="${day.dayIndex}">Use Today</button>
+          <div class="schedule-day-body">
+            <ul class="schedule-meals-mini">
+              <li><strong>BF</strong><span>${bf.emoji} ${escapeHTML(bf.name)}</span></li>
+              <li><strong>LN</strong><span>${ln.emoji} ${escapeHTML(ln.name)}</span></li>
+              <li><strong>DN</strong><span>${dn.emoji} ${escapeHTML(dn.name)}</span></li>
+              <li><strong>SN</strong><span>${sn1.emoji} ${escapeHTML(sn1.name)} + ${sn2.emoji} ${escapeHTML(sn2.name)}</span></li>
+            </ul>
+            <div class="schedule-day-foot">
+              <span>🔥 ${day.totalCalories} kcal · 💪 ${day.totalProtein}g · 🌾 ${day.totalCarbs}g · 🌿 ${day.totalFiber}g</span>
+              <button type="button" class="btn btn-secondary btn-sm" data-apply-deal-day="${day.dayIndex}">Use Today</button>
+            </div>
           </div>
         </div>
       `;
@@ -1429,56 +1440,72 @@
     const catMeta = {
       vegetable: { label: '🥦 Vegetable', badge: 'badge-healthy' },
       fruit: { label: '🍓 Fruit', badge: 'badge-warn' },
-      nut: { label: '🥜 Nut / Seed', badge: 'badge-accent' }
+      nut: { label: '🥜 Nut / Seed', badge: 'badge-accent' },
+      meat: { label: '🥩 Meat', badge: 'badge-danger' },
+      fish: { label: '🐟 Fish & Seafood', badge: 'badge-info' },
+      egg: { label: '🥚 Eggs', badge: 'badge-warn' },
+      drink: { label: '🥤 Drink', badge: 'badge-info' }
     };
 
     const grid = $('#nutrition-guide-grid');
     if (items.length === 0) {
-      grid.innerHTML = `<div class="card" style="grid-column: 1 / -1; text-align:center; padding:36px;">🔍 No matching vegetables, fruits, or nuts found. Try clearing your search or filters.</div>`;
+      grid.innerHTML = `<div class="card" style="grid-column: 1 / -1; text-align:center; padding:36px;">🔍 No matching foods or drinks found. Try clearing your search or filters.</div>`;
       return;
     }
 
     grid.innerHTML = items.map((item) => {
       const safe = isProduceSafe(item);
       const cm = catMeta[item.category] || catMeta.vegetable;
-      const macroSum = Math.max(0.1, item.protein + item.carbs + item.fat);
-      const pPct = Math.round((item.protein / macroSum) * 100);
-      const cPct = Math.round((item.carbs / macroSum) * 100);
-      const fPct = Math.max(0, 100 - pPct - cPct);
+      const unitLabel = item.unit === '100ml' ? 'per 100ml' : 'per 100g';
+      const pBar = Math.min(100, Math.round((item.protein / 32) * 100));
+      const cBar = Math.min(100, Math.round((item.carbs / 45) * 100));
+      const fBar = Math.min(100, Math.round((item.fat / 65) * 100));
 
       return `
         <article class="ng-card cat-${item.category} ${safe ? '' : 'allergy-alert'}">
-          <div class="ng-top">
-            <div class="ng-emoji-box" aria-hidden="true">${item.emoji}</div>
-            <div class="ng-title-block">
-              <h3>${escapeHTML(item.name)}</h3>
-              <div class="ng-badges-row">
-                <span class="badge ${cm.badge}">${cm.label}</span>
-                ${safe
-                  ? '<span class="badge badge-healthy">🛡️ Safe</span>'
-                  : '<span class="badge badge-danger">⚠️ Your Allergy</span>'}
-                <span class="badge badge-info">Per 100g</span>
+          <div class="ng-banner">
+            <div class="ng-banner-left">
+              <div class="ng-emoji-box" aria-hidden="true">${item.emoji}</div>
+              <div class="ng-title-block">
+                <h3>${escapeHTML(item.name)}</h3>
+                <div class="ng-badges-row">
+                  <span class="badge ${cm.badge}">${cm.label}</span>
+                  ${safe
+                    ? '<span class="badge badge-healthy">🛡️ Safe</span>'
+                    : '<span class="badge badge-danger">⚠️ Allergy</span>'}
+                </div>
               </div>
+            </div>
+            <div class="ng-kcal-pill">
+              <strong>🔥 ${item.calories}</strong>
+              <small>kcal · ${unitLabel}</small>
             </div>
           </div>
 
-          <div class="ng-stats-grid">
-            <div class="ng-stat-tile"><b>🔥 ${item.calories}</b><span>kcal</span></div>
-            <div class="ng-stat-tile"><b>💪 ${item.protein}g</b><span>Protein</span></div>
-            <div class="ng-stat-tile"><b>🌾 ${item.carbs}g</b><span>Carbs</span></div>
-            <div class="ng-stat-tile"><b>🥑 ${item.fat}g</b><span>Healthy Fat</span></div>
-            <div class="ng-stat-tile"><b>🌿 ${item.fiber}g</b><span>Fiber</span></div>
-            <div class="ng-stat-tile"><b>🍯 ${item.sugar}g</b><span>Sugar</span></div>
-          </div>
+          <div class="ng-body">
+            <div class="ng-macro-meters">
+              <div class="ng-meter">
+                <div class="ng-meter-head"><span>💪 Protein</span><b>${item.protein}g</b></div>
+                <div class="ng-meter-track"><div class="ng-meter-fill fill-protein" style="width:${Math.max(4, pBar)}%"></div></div>
+              </div>
+              <div class="ng-meter">
+                <div class="ng-meter-head"><span>🌾 Carbs</span><b>${item.carbs}g</b></div>
+                <div class="ng-meter-track"><div class="ng-meter-fill fill-carbs" style="width:${Math.max(4, cBar)}%"></div></div>
+              </div>
+              <div class="ng-meter">
+                <div class="ng-meter-head"><span>🥑 Fat</span><b>${item.fat}g</b></div>
+                <div class="ng-meter-track"><div class="ng-meter-fill fill-fat" style="width:${Math.max(4, fBar)}%"></div></div>
+              </div>
+            </div>
 
-          <div class="ng-macro-bar" title="Macro ratio — Protein ${pPct}% · Carbs ${cPct}% · Fat ${fPct}%">
-            <div class="ng-bar-p" style="width:${pPct}%"></div>
-            <div class="ng-bar-c" style="width:${cPct}%"></div>
-            <div class="ng-bar-f" style="width:${fPct}%"></div>
-          </div>
+            <div class="ng-micro-pills">
+              <span class="ng-micro-pill">🌿 Fiber: <strong>${item.fiber}g</strong></span>
+              <span class="ng-micro-pill">🍯 Sugar: <strong>${item.sugar}g</strong></span>
+            </div>
 
-          <div class="ng-vitamins">✨ ${escapeHTML(item.vitamins)}</div>
-          <p class="ng-benefit">💚 ${escapeHTML(item.benefit)}</p>
+            <div class="ng-vitamins">✨ ${escapeHTML(item.vitamins)}</div>
+            <p class="ng-benefit">💚 ${escapeHTML(item.benefit)}</p>
+          </div>
         </article>
       `;
     }).join('');
@@ -1511,40 +1538,44 @@
 
       return `
         <article class="exercise-card ex-cat-${ex.category} ${isComplete ? 'completed' : ''}">
-          <div class="exercise-head">
+          <div class="exercise-banner">
             <div class="exercise-head-left">
               <div class="ex-emoji-medallion" aria-hidden="true">${ex.emoji || '🏋️'}</div>
               <div>
+                <div class="ng-badges-row" style="margin-bottom:4px;">
+                  <span class="badge badge-accent">${catLabels[ex.category] || '🏋️ Workout'}</span>
+                  <span class="badge ${ex.difficulty === 'Beginner' ? 'badge-healthy' : 'badge-warn'}">${ex.difficulty}</span>
+                </div>
                 <h3>${escapeHTML(ex.name)}</h3>
                 <span class="muted small">🎯 ${escapeHTML(ex.muscles)}</span>
               </div>
             </div>
-            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
-              <span class="badge badge-accent">${catLabels[ex.category] || '🏋️ Workout'}</span>
-              <span class="badge ${ex.difficulty === 'Beginner' ? 'badge-healthy' : 'badge-warn'}">${ex.difficulty}</span>
+            <div class="ng-kcal-pill">
+              <strong>🔥 ${ex.kcalPerSession}</strong>
+              <small>est. kcal</small>
             </div>
           </div>
 
-          <div class="exercise-meta-pills">
-            <span class="ex-pill">🔁 ${ex.sets} ${ex.sets === 1 ? 'Set' : 'Sets'}</span>
-            <span class="ex-pill">🎯 ${escapeHTML(ex.repsOrHold)}</span>
-            <span class="ex-pill">⏱ ${ex.durationMin} min</span>
-            ${ex.restSec > 0 ? `<span class="ex-pill">😮‍💨 ${ex.restSec}s rest</span>` : ''}
-            <span class="ex-pill">🔥 ~${ex.kcalPerSession} kcal</span>
-          </div>
-
-          <p class="exercise-tip">💡 ${escapeHTML(ex.tip)}</p>
-
-          <div class="exercise-footer">
-            <div class="set-tracker">
-              <span class="set-label">Track sets:</span>
-              ${setButtons}
+          <div class="exercise-body">
+            <div class="ex-telemetry-strip">
+              <div class="ex-tel-cell"><b>🔁 ${ex.sets} ${ex.sets === 1 ? 'Set' : 'Sets'}</b><span>Volume</span></div>
+              <div class="ex-tel-cell"><b>🎯 ${escapeHTML(ex.repsOrHold)}</b><span>Target</span></div>
+              <div class="ex-tel-cell"><b>⏱ ${ex.durationMin} min</b><span>${ex.restSec > 0 ? `${ex.restSec}s rest` : 'Continuous'}</span></div>
             </div>
-            <div class="meal-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-timer-sec="${ex.timerSec}" data-timer-label="${escapeHTML(ex.name)}">
-                ⏱ Start ${formatMMSS(ex.timerSec)}
-              </button>
-              ${ex.restSec > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-timer-sec="${ex.restSec}" data-timer-label="Rest — ${escapeHTML(ex.name)}">Rest ${ex.restSec}s</button>` : ''}
+
+            <p class="exercise-tip" style="margin-bottom:2px;">💡 ${escapeHTML(ex.tip)}</p>
+
+            <div class="exercise-footer">
+              <div class="set-tracker">
+                <span class="set-label">Sets:</span>
+                ${setButtons}
+              </div>
+              <div class="meal-actions">
+                <button type="button" class="btn btn-primary btn-sm" data-timer-sec="${ex.timerSec}" data-timer-label="${escapeHTML(ex.name)}">
+                  ▶ ${formatMMSS(ex.timerSec)}
+                </button>
+                ${ex.restSec > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-timer-sec="${ex.restSec}" data-timer-label="Rest — ${escapeHTML(ex.name)}">😮‍💨 ${ex.restSec}s</button>` : ''}
+              </div>
             </div>
           </div>
         </article>

@@ -119,7 +119,7 @@
         <span class="tab-icon">📦</span> Meal Deals
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition">
-        <span class="tab-icon">🥬</span> Veg, Fruits & Nuts
+        <span class="tab-icon">🥬</span> Nutrition Guide
       </button>
       <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="exercise">
         <span class="tab-icon">🏋️</span> Exercises
@@ -530,37 +530,44 @@
       </div>
     </section>
 
-    <!-- ================= TAB 2C: VEGETABLES, FRUITS & NUTS NUTRITION ENCYCLOPEDIA ================= -->
+    <!-- ================= TAB 2C: COMPLETE FOOD & DRINK NUTRITION ENCYCLOPEDIA ================= -->
     <section class="tab-panel" id="panel-nutrition" role="tabpanel">
       <div class="nutrition-hero-banner">
         <div>
           <div class="deal-hero-badges">
-            <span class="badge badge-healthy">🥦 15 Vegetables</span>
+            <span class="badge badge-healthy">🥦 15 Veg</span>
             <span class="badge badge-warn">🍓 15 Fruits</span>
-            <span class="badge badge-accent">🥜 12 Nuts & Seeds</span>
-            <span class="badge badge-info">📊 Per 100g Values</span>
+            <span class="badge badge-accent">🥜 12 Nuts</span>
+            <span class="badge badge-danger">🥩 8 Meats</span>
+            <span class="badge badge-info">🐟 8 Fish</span>
+            <span class="badge badge-warn">🥚 5 Eggs</span>
+            <span class="badge badge-info">🥤 10 Drinks</span>
           </div>
-          <h2>🥦 Vegetables, 🍓 Fruits & 🥜 Nuts Nutrition Guide</h2>
-          <p class="muted">Explore exact calories, protein, carbs, healthy fats, fiber, natural sugars, and key vitamins per 100g — automatically cross-checked with your allergy choices.</p>
+          <h2>🥗 Complete Food & Drink Nutrition Guide</h2>
+          <p class="muted">Explore exact calories, protein, carbs, healthy fats, fiber, sugars & key vitamins per 100g (100ml for drinks) across vegetables, fruits, nuts, meats, fish, eggs, and drinks — auto-checked against your allergies.</p>
         </div>
         <div class="nutrition-hero-pills" id="nutrition-guide-stats">
-          <div class="nh-stat"><span>🌿</span><strong id="ng-count-shown">42</strong><small>Foods Shown</small></div>
-          <div class="nh-stat"><span>🛡️</span><strong id="ng-count-safe">42</strong><small>Allergy-Safe</small></div>
+          <div class="nh-stat"><span>🌿</span><strong id="ng-count-shown">73</strong><small>Items Shown</small></div>
+          <div class="nh-stat"><span>🛡️</span><strong id="ng-count-safe">73</strong><small>Allergy-Safe</small></div>
         </div>
       </div>
 
       <div class="card nutrition-controls-bar">
         <div class="filter-pills" id="nutrition-category-pills">
-          <button type="button" class="pill-btn active" data-ng-cat="all">✨ All (42)</button>
+          <button type="button" class="pill-btn active" data-ng-cat="all">✨ All (73)</button>
           <button type="button" class="pill-btn" data-ng-cat="vegetable">🥦 Vegetables (15)</button>
           <button type="button" class="pill-btn" data-ng-cat="fruit">🍓 Fruits (15)</button>
           <button type="button" class="pill-btn" data-ng-cat="nut">🥜 Nuts & Seeds (12)</button>
+          <button type="button" class="pill-btn" data-ng-cat="meat">🥩 Meat (8)</button>
+          <button type="button" class="pill-btn" data-ng-cat="fish">🐟 Fish & Seafood (8)</button>
+          <button type="button" class="pill-btn" data-ng-cat="egg">🥚 Eggs (5)</button>
+          <button type="button" class="pill-btn" data-ng-cat="drink">🥤 Drinks (10)</button>
         </div>
 
         <div class="nutrition-search-group">
           <div class="search-box">
             <span aria-hidden="true">🔍</span>
-            <input type="text" id="input-ng-search" placeholder="Search spinach, mango, almonds, Vit C..." />
+            <input type="text" id="input-ng-search" placeholder="Search salmon, chicken, egg, green tea, spinach..." />
           </div>
           <select id="select-ng-sort" aria-label="Sort nutrition items">
             <option value="default">Sort: Featured ✨</option>
