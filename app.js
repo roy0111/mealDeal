@@ -116,6 +116,7 @@
   const state = {
     activeDate: todayISO(),
     activeTab: 'profile',
+    activeMealSlide: 0,
     exerciseFocus: 'recommended',
     dealSubcycleIdx: 0,
     nutritionCategory: 'all',
@@ -1340,63 +1341,143 @@
       $('#allergy-banner-text').textContent = 'No allergies selected. Showing full meal recommendations for your diet preference.';
     }
 
-    // Meal cards (lush tinted banner + unified macro ribbon + floating emoji medallion)
-    const container = $('#meal-list');
-    container.innerHTML = activeMeals.map(({ slot, meal }) => {
-      const isEaten = Boolean(state.currentDay.eaten[slot.key]);
-      const allergenFreeBadge = meal.allergens.length === 0
-        ? '<span class="badge badge-healthy">🛡️ Allergen Free</span>'
-        : '';
+    // Rich slot metadata with time windows, emojis & suggested drink pairings
+    const slotMeta = {
+      breakfast: { icon: '🌅', short: 'Breakfast', time: '7:30 – 8:30 AM', drink: '🍵 Warm Green Tea or ☕ Black Coffee', prepCue: 'Best enjoyed within 1 hour of waking to kickstart metabolism.' },
+      snack1: { icon: '🍎', short: 'AM Snack', time: '10:30 – 11:00 AM', drink: '🍋 Fresh Lemon Infused Water', prepCue: 'Keep pre-portioned for steady mid-morning focus without sugar spikes.' },
+      lunch: { icon: '🥗', short: 'Lunch', time: '1:00 – 2:00 PM', drink: '💧 Chilled Mint Water', prepCue: 'Plate half veggies, a quarter protein, and a quarter smart carbs.' },
+      snack2: { icon: '🥑', short: 'PM Snack', time: '4:30 – 5:00 PM', drink: '🥥 Coconut Water or 🍵 Iced Herbal Tea', prepCue: 'Ideal pre-workout bridge—keeps evening hunger calm and controlled.' },
+      dinner: { icon: '🌙', short: 'Dinner', time: '7:00 – 8:00 PM', drink: '🌿 Warm Ginger-Chamomile Infusion', prepCue: 'Finish 2–3 hours before bedtime for deeper recovery and digestion.' }
+    };
+    const budgetMeta = {
+      economy: '💵 Economy',
+      moderate: '⚖️ Balanced Value',
+      premium: '💎 Gourmet Pick'
+    };
 
+    // Keep active slide index in bounds
+    if (state.activeMealSlide < 0 || state.activeMealSlide >= activeMeals.length) {
+      state.activeMealSlide = 0;
+    }
+
+    // Timeline pills bar
+    $('#meal-timeline-nav').innerHTML = activeMeals.map(({ slot }, idx) => {
+      const sm = slotMeta[slot.key] || { icon: '🍽️', short: slot.label };
+      const isDone = Boolean(state.currentDay.eaten[slot.key]);
+      const isActive = idx === state.activeMealSlide;
       return `
-        <article class="meal-card ${isEaten ? 'eaten' : ''}" data-slot="${slot.key}">
-          <div class="meal-banner">
-            <div class="meal-head-left">
-              <div class="meal-emoji-medallion" aria-hidden="true">${meal.emoji}</div>
-              <div>
-                <div class="meal-slot-row">
-                  <span class="meal-slot-tag">${slot.label}</span>
-                  <span class="meal-prep-tag">⏱ ${meal.prepMin}m</span>
-                  ${allergenFreeBadge}
-                </div>
-                <h3 class="meal-title">${escapeHTML(meal.name)}</h3>
-              </div>
-            </div>
-            <div class="meal-price-stack">
-              <div class="meal-cost-pill">${formatMoney(meal.costUSD)}</div>
-              <span class="meal-kcal-chip">🔥 ${meal.calories} kcal</span>
-            </div>
-          </div>
-
-          <div class="meal-body">
-            <div class="macro-ribbon">
-              <div class="macro-ribbon-cell"><b class="c-protein">💪 ${meal.protein}g</b><span>Protein</span></div>
-              <div class="macro-ribbon-cell"><b class="c-carbs">🌾 ${meal.carbs}g</b><span>Carbs</span></div>
-              <div class="macro-ribbon-cell"><b class="c-fat">🥑 ${meal.fat}g</b><span>Fat</span></div>
-              <div class="macro-ribbon-cell"><b class="c-fiber">🌿 ${meal.fiber || 5}g</b><span>Fiber</span></div>
-            </div>
-
-            <div class="vitamin-strip">
-              <span>✨</span>
-              <span>${escapeHTML(meal.vitamins || 'Vit C, Potassium, Iron')}</span>
-            </div>
-
-            <div class="meal-ingredients">
-              ${meal.ingredients.map((ing) => `<span class="ing-tag">🥗 ${escapeHTML(ing)}</span>`).join('')}
-            </div>
-
-            <p class="meal-benefit">💚 ${escapeHTML(meal.benefit)}</p>
-
-            <div class="meal-bottom">
-              <button type="button" class="btn btn-outline btn-sm" data-swap-slot="${slot.key}">↻ Swap Meal</button>
-              <button type="button" class="eaten-toggle ${isEaten ? 'checked' : ''}" data-eaten-slot="${slot.key}">
-                ${isEaten ? '✅ Eaten' : '🍽️ Mark Eaten'}
-              </button>
-            </div>
-          </div>
-        </article>
+        <button type="button" class="timeline-pill ${isActive ? 'active' : ''} ${isDone ? 'done-meal' : ''}" data-meal-slide="${idx}" role="tab" aria-selected="${isActive}">
+          <span>${isDone ? '✅' : sm.icon}</span> ${sm.short}
+        </button>
       `;
     }).join('');
+
+    $('#meal-slide-counter').textContent = `${state.activeMealSlide + 1} / ${activeMeals.length}`;
+
+    // Sliding Floating Meal Cards
+    const container = $('#meal-list');
+    container.style.transform = `translateX(-${state.activeMealSlide * 100}%)`;
+    container.innerHTML = activeMeals.map(({ slot, meal }, idx) => {
+      const sm = slotMeta[slot.key] || { icon: '🍽️', short: slot.label, time: 'Anytime', drink: '💧 Water', prepCue: '' };
+      const isEaten = Boolean(state.currentDay.eaten[slot.key]);
+      const isActive = idx === state.activeMealSlide;
+      const kcalTotal = Math.max(1, meal.protein * 4 + meal.carbs * 4 + meal.fat * 9);
+      const pPct = Math.round(((meal.protein * 4) / kcalTotal) * 100);
+      const cPct = Math.round(((meal.carbs * 4) / kcalTotal) * 100);
+      const fPct = Math.max(0, 100 - pPct - cPct);
+      const dailySharePct = Math.round((meal.calories / Math.max(1, metrics.targetCalories)) * 100);
+
+      const allergenBadge = meal.allergens.length === 0
+        ? '<span class="badge badge-healthy">🛡️ Top-9 Allergen Free</span>'
+        : '<span class="badge badge-healthy">✅ Safe For Your Profile</span>';
+
+      return `
+        <div class="meal-slide-item">
+          <article class="meal-card ${isEaten ? 'eaten' : ''} ${isActive ? 'is-active' : ''}" data-slot="${slot.key}">
+            <div class="meal-banner">
+              <div class="meal-head-left">
+                <div class="meal-emoji-medallion" aria-hidden="true">${meal.emoji}</div>
+                <div>
+                  <div class="meal-slot-row">
+                    <span class="meal-slot-tag">${sm.icon} ${slot.label} · ${sm.time}</span>
+                    <span class="meal-prep-tag">⏱ ${meal.prepMin} min prep</span>
+                    <span class="badge badge-accent">${budgetMeta[meal.budget] || '⚖️ Balanced'}</span>
+                    ${allergenBadge}
+                  </div>
+                  <h3 class="meal-title">${escapeHTML(meal.name)}</h3>
+                </div>
+              </div>
+              <div class="meal-price-stack">
+                <div class="meal-cost-pill">💰 ${formatMoney(meal.costUSD)}</div>
+                <span class="meal-kcal-chip">🔥 ${meal.calories} kcal (${dailySharePct}% day)</span>
+              </div>
+            </div>
+
+            <div class="meal-body">
+              <div class="macro-ribbon five-col">
+                <div class="macro-ribbon-cell"><b>🔥 ${meal.calories}</b><span>Calories</span></div>
+                <div class="macro-ribbon-cell"><b class="c-protein">💪 ${meal.protein}g</b><span>Protein</span></div>
+                <div class="macro-ribbon-cell"><b class="c-carbs">🌾 ${meal.carbs}g</b><span>Carbs</span></div>
+                <div class="macro-ribbon-cell"><b class="c-fat">🥑 ${meal.fat}g</b><span>Healthy Fat</span></div>
+                <div class="macro-ribbon-cell"><b class="c-fiber">🌿 ${meal.fiber || 5}g</b><span>Fiber</span></div>
+              </div>
+
+              <div class="meal-energy-split">
+                <div class="meal-split-labels">
+                  <span>📊 Calorie Macro Split</span>
+                  <span>💪 Protein ${pPct}% · 🌾 Carbs ${cPct}% · 🥑 Fat ${fPct}%</span>
+                </div>
+                <div class="ng-macro-bar">
+                  <div class="ng-bar-p" style="width:${pPct}%"></div>
+                  <div class="ng-bar-c" style="width:${cPct}%"></div>
+                  <div class="ng-bar-f" style="width:${fPct}%"></div>
+                </div>
+              </div>
+
+              <div class="meal-details-two-col">
+                <div class="meal-info-pill-box tint-brand">
+                  <small>✨ Key Vitamins & Minerals</small>
+                  <strong>${escapeHTML(meal.vitamins || 'Vit C, Potassium, Iron')}</strong>
+                </div>
+                <div class="meal-info-pill-box">
+                  <small>🥤 Suggested Drink & Portion</small>
+                  <strong>${sm.drink} · 🍽️ 1 Full Serving</strong>
+                </div>
+              </div>
+
+              <div>
+                <div class="meal-section-mini-lbl">🛒 Fresh Ingredients Included</div>
+                <div class="meal-ingredients" style="margin:0;">
+                  ${meal.ingredients.map((ing) => `<span class="ing-tag">🥗 ${escapeHTML(ing)}</span>`).join('')}
+                </div>
+              </div>
+
+              <div class="meal-prep-benefit-box">
+                <div><strong>💚 Health Benefit:</strong> ${escapeHTML(meal.benefit)}</div>
+                <div><strong>👨‍🍳 Serving Tip:</strong> ${sm.prepCue}</div>
+              </div>
+
+              <div class="meal-bottom">
+                <div class="meal-actions">
+                  <button type="button" class="btn btn-outline btn-sm" data-swap-slot="${slot.key}">↻ Swap Meal</button>
+                  <button type="button" class="eaten-toggle ${isEaten ? 'checked' : ''}" data-eaten-slot="${slot.key}">
+                    ${isEaten ? '✅ Eaten' : '🍽️ Mark Eaten'}
+                  </button>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" data-next-meal="1">
+                  ${idx < activeMeals.length - 1 ? `Next: ${slotMeta[activeMeals[idx + 1].slot.key]?.icon || ''} ${activeMeals[idx + 1].slot.label} ›` : '↺ Back to Breakfast'}
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      `;
+    }).join('');
+
+    // Carousel dot indicators
+    $('#meal-carousel-dots').innerHTML = activeMeals.map(({ slot }, idx) => `
+      <button type="button" class="carousel-dot ${idx === state.activeMealSlide ? 'active' : ''}" data-meal-slide="${idx}" aria-label="Go to ${slot.label}"></button>
+    `).join('');
 
     // Cost Breakdown Sidebar
     const dailyUSD = activeMeals.reduce((s, x) => s + x.meal.costUSD, 0);
@@ -2548,7 +2629,57 @@
       renderAll();
     });
 
-    // Meal actions (swap & mark eaten)
+    // Meal carousel navigation (smooth GPU slide without rebuilding DOM)
+    const goToMealSlide = (idx) => {
+      const total = SLOTS.length;
+      state.activeMealSlide = ((idx % total) + total) % total;
+      const track = $('#meal-list');
+      track.style.transform = `translateX(-${state.activeMealSlide * 100}%)`;
+      $('#meal-slide-counter').textContent = `${state.activeMealSlide + 1} / ${total}`;
+
+      $$('#meal-list .meal-card').forEach((card, i) => {
+        card.classList.toggle('is-active', i === state.activeMealSlide);
+      });
+      $$('#meal-timeline-nav .timeline-pill').forEach((pill, i) => {
+        const active = i === state.activeMealSlide;
+        pill.classList.toggle('active', active);
+        pill.setAttribute('aria-selected', String(active));
+      });
+      $$('#meal-carousel-dots .carousel-dot').forEach((dot, i) => {
+        dot.classList.toggle('active', i === state.activeMealSlide);
+      });
+    };
+
+    $('#btn-meal-prev').addEventListener('click', () => goToMealSlide(state.activeMealSlide - 1));
+    $('#btn-meal-next').addEventListener('click', () => goToMealSlide(state.activeMealSlide + 1));
+
+    $('#meal-timeline-nav').addEventListener('click', (e) => {
+      const pill = e.target.closest('[data-meal-slide]');
+      if (pill) goToMealSlide(Number(pill.dataset.mealSlide));
+    });
+
+    $('#meal-carousel-dots').addEventListener('click', (e) => {
+      const dot = e.target.closest('[data-meal-slide]');
+      if (dot) goToMealSlide(Number(dot.dataset.mealSlide));
+    });
+
+    // Touch swipe support on sliding meal showcase
+    let swipeStartX = null;
+    const mealStage = $('#meal-list');
+    mealStage.addEventListener('touchstart', (e) => {
+      swipeStartX = e.touches?.[0]?.clientX ?? null;
+    }, { passive: true });
+    mealStage.addEventListener('touchend', (e) => {
+      if (swipeStartX === null) return;
+      const endX = e.changedTouches?.[0]?.clientX ?? swipeStartX;
+      const dx = endX - swipeStartX;
+      swipeStartX = null;
+      if (Math.abs(dx) > 45) {
+        goToMealSlide(state.activeMealSlide + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
+
+    // Meal actions (swap, mark eaten & next meal button)
     $('#meal-list').addEventListener('click', (e) => {
       const swapBtn = e.target.closest('[data-swap-slot]');
       if (swapBtn) {
@@ -2560,6 +2691,11 @@
         const slotKey = eatenBtn.dataset.eatenSlot;
         state.currentDay.eaten[slotKey] = !state.currentDay.eaten[slotKey];
         renderAll();
+        return;
+      }
+      const nextBtn = e.target.closest('[data-next-meal]');
+      if (nextBtn) {
+        goToMealSlide(state.activeMealSlide + 1);
       }
     });
 

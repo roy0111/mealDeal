@@ -516,12 +516,12 @@
     <section class="tab-panel" id="panel-meals" role="tabpanel">
       <div class="section-toolbar">
         <div>
-          <h2>Personalized Diet Meal Plan</h2>
+          <h2>🥗 Personalized Diet Meal Plan</h2>
           <p class="muted" id="meal-plan-subtitle">Tailored to your diet type, calorie target, budget, and active allergy filters.</p>
         </div>
         <div class="toolbar-btns">
           <button type="button" class="btn btn-outline btn-sm" id="btn-shuffle-meals">🔀 Shuffle All Meals</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-mark-all-eaten">✓ Mark All Eaten</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-mark-all-eaten">✅ Mark All Eaten</button>
         </div>
       </div>
 
@@ -532,8 +532,23 @@
       </div>
 
       <div class="grid-two-asymmetric">
-        <!-- Meal Cards List -->
-        <div class="meal-list" id="meal-list"></div>
+        <!-- Sliding & Floating Meal Carousel Showcase -->
+        <div class="meal-carousel-shell">
+          <div class="meal-carousel-topbar">
+            <div class="meal-timeline-pills" id="meal-timeline-nav" role="tablist" aria-label="Daily Meal Slots"></div>
+            <div class="meal-slide-controls">
+              <span class="meal-slide-counter" id="meal-slide-counter">1 / 5</span>
+              <button type="button" class="carousel-nav-btn" id="btn-meal-prev" aria-label="Previous meal" title="Previous meal">‹</button>
+              <button type="button" class="carousel-nav-btn" id="btn-meal-next" aria-label="Next meal" title="Next meal">›</button>
+            </div>
+          </div>
+
+          <div class="meal-carousel-stage">
+            <div class="meal-list meal-carousel-track" id="meal-list"></div>
+          </div>
+
+          <div class="meal-carousel-dots" id="meal-carousel-dots" aria-label="Meal slide indicators"></div>
+        </div>
 
         <!-- Cost Estimation & Nutrition Summary Sidebar -->
         <div class="stack-col">
