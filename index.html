@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MealDeal — Personal Health, Diet, Cost & Exercise Planner</title>
+  <meta name="description" content="Static frontend wellness app for personalized health metrics, allergy-safe diet meal plans, cost estimation, exercise sets & timers, and date-based JSON tracking." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top App Bar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="28" height="28" rx="8" fill="currentColor" opacity="0.14"/>
+            <path d="M14 5C9.5 5 6 8.6 6 13.2C6 18.8 11.4 22.3 14 23.5C16.6 22.3 22 18.8 22 13.2C22 8.6 18.5 5 14 5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M14 9V17.5M14 13.5C14 11.4 16 10.2 17.8 10.2M14 15.2C14 13.5 12.2 12.3 10.4 12.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">MealDeal</span>
+          <span class="brand-tag">Health · Diet · Fitness</span>
+        </div>
+      </div>
+
+      <div class="topbar-date-wrap">
+        <label for="active-date" class="sr-only">Active Tracking Date</label>
+        <button type="button" class="icon-btn" id="btn-prev-date" title="Previous day" aria-label="Previous day">‹</button>
+        <div class="date-input-box">
+          <span class="date-icon" aria-hidden="true">📅</span>
+          <input type="date" id="active-date" />
+          <span id="date-log-dot" class="log-dot" title="Saved log exists for this date"></span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-next-date" title="Next day" aria-label="Next day">›</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-save-day">
+          <span>💾</span> Save Day
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-export-json" title="Download all health & daily trace data as JSON">
+          <span>⬇</span> Export JSON
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-import-trigger" title="Load a previously exported JSON file">
+          <span>⬆</span> Load JSON
+        </button>
+        <input type="file" id="json-file-input" accept=".json,application/json" hidden />
+        <button type="button" class="icon-btn" id="btn-theme-toggle" title="Toggle light / dark mode" aria-label="Toggle color theme">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Persistent Live Health Snapshot Strip -->
+    <section class="summary-strip" aria-label="Daily Health Overview">
+      <div class="kpi-card kpi-emerald">
+        <div class="kpi-top">
+          <div class="kpi-label">Body Mass Index</div>
+          <span class="kpi-icon-badge" aria-hidden="true">⚖️</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-bmi">22.5</span>
+          <span class="badge badge-healthy" id="kpi-bmi-badge">Healthy</span>
+        </div>
+        <div class="kpi-sub" id="kpi-ideal-weight">Healthy range: 57–76 kg</div>
+      </div>
+
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-top">
+          <div class="kpi-label">Daily Calorie Target</div>
+          <span class="kpi-icon-badge" aria-hidden="true">🔥</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-calories">2,140</span>
+          <span class="kpi-unit">kcal</span>
+        </div>
+        <div class="kpi-sub" id="kpi-calories-progress">0 / 2,140 kcal eaten today</div>
+      </div>
+
+      <div class="kpi-card kpi-violet">
+        <div class="kpi-top">
+          <div class="kpi-label">Est. Daily Meal Cost</div>
+          <span class="kpi-icon-badge" aria-hidden="true">💰</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-cost">$14.80</span>
+          <span class="kpi-unit" id="kpi-cost-week">$103.60 / wk</span>
+        </div>
+        <div class="kpi-sub" id="kpi-cost-tier">Moderate budget · 5 meals</div>
+      </div>
+
+      <div class="kpi-card kpi-sky">
+        <div class="kpi-top">
+          <div class="kpi-label">Workout & Hydration</div>
+          <span class="kpi-icon-badge" aria-hidden="true">🏋️</span>
+        </div>
+        <div class="kpi-value-row">
+          <span class="kpi-value" id="kpi-workout">0 / 35</span>
+          <span class="kpi-unit">min</span>
+        </div>
+        <div class="kpi-sub" id="kpi-hydration">💧 Water goal: 2.5 L / day</div>
+      </div>
+    </section>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="tab-nav" role="tablist" aria-label="App Sections">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="profile">
+        <span class="tab-icon">🧬</span> Health Profile
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="meals">
+        <span class="tab-icon">🥗</span> Diet Plan
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="deals">
+        <span class="tab-icon">📦</span> Meal Deals
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="nutrition">
+        <span class="tab-icon">🥬</span> Veg, Fruits & Nuts
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="exercise">
+        <span class="tab-icon">🏋️</span> Exercises
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">
+        <span class="tab-icon">📈</span> Date Trace
+        <span class="tab-count" id="history-count-badge">0</span>
+      </button>
+    </nav>
+
+    <!-- ================= TAB 1: HEALTH PROFILE & METRICS ================= -->
+    <section class="tab-panel active" id="panel-profile" role="tabpanel">
+      <div class="grid-two-asymmetric">
+        <!-- Left: User Inputs Form -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Personal Health Profile</h2>
+              <p class="muted">Enter your body metrics, dietary style, allergies, and budget to tailor meals & exercises.</p>
+            </div>
+            <div class="unit-toggle" role="group" aria-label="Measurement Units">
+              <button type="button" class="unit-btn active" data-unit="metric">Metric (kg / cm)</button>
+              <button type="button" class="unit-btn" data-unit="imperial">Imperial (lb / ft)</button>
+            </div>
+          </div>
+
+          <form id="profile-form" class="form-grid" novalidate>
+            <div class="form-group">
+              <label for="input-name">Your Name (Optional)</label>
+              <input type="text" id="input-name" placeholder="e.g., Alex Morgan" />
+            </div>
+
+            <div class="form-group">
+              <label for="input-gender">Gender</label>
+              <select id="input-gender">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="nonbinary">Non-binary / Prefer neutral avg</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-age">Age (years)</label>
+              <input type="number" id="input-age" min="12" max="110" step="1" value="28" />
+            </div>
+
+            <!-- Weight Metric / Imperial -->
+            <div class="form-group" id="weight-metric-group">
+              <label for="input-weight-kg">Weight (kg)</label>
+              <input type="number" id="input-weight-kg" min="25" max="300" step="0.5" value="70" />
+            </div>
+            <div class="form-group hidden" id="weight-imperial-group">
+              <label for="input-weight-lb">Weight (lbs)</label>
+              <input type="number" id="input-weight-lb" min="55" max="660" step="1" value="154" />
+            </div>
+
+            <!-- Height Metric / Imperial -->
+            <div class="form-group" id="height-metric-group">
+              <label for="input-height-cm">Height (cm)</label>
+              <input type="number" id="input-height-cm" min="100" max="240" step="1" value="175" />
+            </div>
+            <div class="form-group hidden" id="height-imperial-group">
+              <label>Height (ft / in)</label>
+              <div class="dual-input">
+                <input type="number" id="input-height-ft" min="3" max="8" step="1" value="5" aria-label="Feet" />
+                <span class="dual-sep">ft</span>
+                <input type="number" id="input-height-in" min="0" max="11" step="1" value="9" aria-label="Inches" />
+                <span class="dual-sep">in</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="input-activity">Activity Level</label>
+              <select id="input-activity">
+                <option value="sedentary">Sedentary (desk job, minimal exercise)</option>
+                <option value="light">Lightly Active (1–3 days/week)</option>
+                <option value="moderate" selected>Moderately Active (3–5 days/week)</option>
+                <option value="very">Very Active (6–7 days/week)</option>
+                <option value="athlete">Athlete / Intense daily training</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-goal">Primary Health Goal</label>
+              <select id="input-goal">
+                <option value="lose">Lose Weight (Fat Reduction)</option>
+                <option value="maintain" selected>Maintain Healthy Weight</option>
+                <option value="build">Build Lean Muscle</option>
+                <option value="wellness">Heart & Longevity Wellness</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-diet">Type of Food (Diet Preference)</label>
+              <select id="input-diet"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-budget">Meal Cost Preference</label>
+              <select id="input-budget">
+                <option value="economy">Economy (Budget-Smart)</option>
+                <option value="moderate" selected>Moderate (Balanced Value)</option>
+                <option value="premium">Premium (Gourmet & Wild Seafood)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-currency">Currency for Cost Estimation</label>
+              <select id="input-currency"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="input-plan-duration">Meal Deal Duration</label>
+              <select id="input-plan-duration">
+                <option value="2weeks">2 Weeks Meal Deal (14 Days)</option>
+                <option value="monthly" selected>Monthly Meal Deal (30 Days)</option>
+                <option value="yearly">Yearly Meal Deal (365 Days · 4 Seasons)</option>
+              </select>
+            </div>
+
+            <div class="form-group form-span-2">
+              <label>Allergic Option Choices <span class="label-hint">(Select all allergens to strictly exclude from every meal)</span></label>
+              <div class="allergen-grid" id="allergen-chips"></div>
+              <div class="custom-allergy-row">
+                <input type="text" id="input-custom-allergy" placeholder="Other ingredient allergy (comma-separated, e.g., cilantro, mushroom)" />
+              </div>
+            </div>
+
+            <div class="form-group form-span-2">
+              <label for="input-notes">Daily Health Note / Symptoms / Mood (saved per date)</label>
+              <textarea id="input-notes" rows="2" placeholder="e.g., Slept 7.5 hours, energy felt steady, drank herbal tea after dinner..."></textarea>
+            </div>
+          </form>
+
+          <div class="form-footer-actions">
+            <button type="button" class="btn btn-primary" id="btn-generate-plan">
+              ✨ Update Meal & Exercise Plan
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-goto-deals">
+              View 2W / Monthly / Yearly Deals →
+            </button>
+            <button type="button" class="btn btn-outline" id="btn-goto-meals">
+              Today's Meals →
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Visual BMI Gauge, Macros & Health Insights -->
+        <div class="stack-col">
+          <div class="card bmi-card">
+            <div class="card-header compact">
+              <h3>BMI & Body Health Gauge</h3>
+              <span class="badge badge-healthy" id="gauge-category-pill">Normal</span>
+            </div>
+            <div class="bmi-gauge-wrap">
+              <svg viewBox="0 0 260 150" class="bmi-svg" aria-label="BMI Gauge">
+                <!-- Background arc segments: Underweight, Healthy, Overweight, Obese -->
+                <path d="M 25 130 A 105 105 0 0 1 65 48" fill="none" stroke="#38BDF8" stroke-width="18" stroke-linecap="round"/>
+                <path d="M 73 43 A 105 105 0 0 1 162 29" fill="none" stroke="#10B981" stroke-width="18" stroke-linecap="round"/>
+                <path d="M 171 33 A 105 105 0 0 1 217 69" fill="none" stroke="#F59E0B" stroke-width="18" stroke-linecap="round"/>
+                <path d="M 222 78 A 105 105 0 0 1 235 130" fill="none" stroke="#EF4444" stroke-width="18" stroke-linecap="round"/>
+                <!-- Needle -->
+                <g id="bmi-needle" transform="rotate(0 130 130)">
+                  <line x1="130" y1="130" x2="130" y2="42" stroke="var(--text-primary)" stroke-width="3.5" stroke-linecap="round"/>
+                  <circle cx="130" cy="130" r="8" fill="var(--brand-primary)"/>
+                  <circle cx="130" cy="130" r="3.5" fill="#ffffff"/>
+                </g>
+                <text x="130" y="108" text-anchor="middle" class="bmi-svg-val" id="bmi-svg-number">22.5</text>
+                <text x="130" y="124" text-anchor="middle" class="bmi-svg-lbl">BMI kg/m²</text>
+              </svg>
+              <div class="bmi-legend">
+                <span><i style="background:#38BDF8"></i>&lt;18.5</span>
+                <span><i style="background:#10B981"></i>18.5–24.9</span>
+                <span><i style="background:#F59E0B"></i>25–29.9</span>
+                <span><i style="background:#EF4444"></i>30+</span>
+              </div>
+            </div>
+
+            <div class="insight-box" id="health-insight-box">
+              <strong id="insight-title">Healthy Metabolic Balance</strong>
+              <p id="insight-text">Your BMI sits in the healthy range (18.5–24.9).</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header compact">
+              <h3>Metabolic & Macro Targets</h3>
+              <span class="muted small" id="bmr-tdee-label">BMR 1,648 · TDEE 2,140</span>
+            </div>
+
+            <div class="macro-bars">
+              <div class="macro-item">
+                <div class="macro-head">
+                  <span>💪 Protein</span>
+                  <strong id="target-protein">134g (25%)</strong>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-protein" id="bar-protein" style="width:25%"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-head">
+                  <span>🌾 Carbohydrates</span>
+                  <strong id="target-carbs">241g (45%)</strong>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-carbs" id="bar-carbs" style="width:45%"></div></div>
+              </div>
+              <div class="macro-item">
+                <div class="macro-head">
+                  <span>🥑 Healthy Fats</span>
+                  <strong id="target-fat">71g (30%)</strong>
+                </div>
+                <div class="progress-track"><div class="progress-fill fill-fat" id="bar-fat" style="width:30%"></div></div>
+              </div>
+            </div>
+
+            <div class="mini-stats-row">
+              <div class="mini-stat">
+                <span class="mini-stat-icon">💧</span>
+                <div>
+                  <div class="mini-stat-val" id="stat-water">2.5 L</div>
+                  <div class="mini-stat-lbl">Daily Water</div>
+                </div>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-stat-icon">⚖️</span>
+                <div>
+                  <div class="mini-stat-val" id="stat-ideal">57–76 kg</div>
+                  <div class="mini-stat-lbl">Healthy Weight</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: DIET MEAL PLAN & COST ESTIMATION ================= -->
+    <section class="tab-panel" id="panel-meals" role="tabpanel">
+      <div class="section-toolbar">
+        <div>
+          <h2>Personalized Diet Meal Plan</h2>
+          <p class="muted" id="meal-plan-subtitle">Tailored to your diet type, calorie target, budget, and active allergy filters.</p>
+        </div>
+        <div class="toolbar-btns">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-shuffle-meals">🔀 Shuffle All Meals</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-mark-all-eaten">✓ Mark All Eaten</button>
+        </div>
+      </div>
+
+      <!-- Active Allergy Shield Banner -->
+      <div class="allergy-banner" id="allergy-banner">
+        <span class="shield-icon">🛡️</span>
+        <div id="allergy-banner-text">No allergies selected. Showing all matching dishes for your diet preference.</div>
+      </div>
+
+      <div class="grid-two-asymmetric">
+        <!-- Meal Cards List -->
+        <div class="meal-list" id="meal-list"></div>
+
+        <!-- Cost Estimation & Nutrition Summary Sidebar -->
+        <div class="stack-col">
+          <div class="card cost-card">
+            <div class="card-header compact">
+              <h3>Cost Estimation Breakdown</h3>
+              <span class="badge badge-accent" id="cost-currency-badge">USD</span>
+            </div>
+
+            <div class="cost-hero">
+              <div class="cost-hero-main">
+                <span class="cost-hero-lbl">Estimated Daily Total</span>
+                <span class="cost-hero-val" id="cost-daily-total">$14.80</span>
+              </div>
+              <div class="cost-periods">
+                <div class="cost-period-box">
+                  <span>Weekly (7d)</span>
+                  <strong id="cost-weekly-total">$103.60</strong>
+                </div>
+                <div class="cost-period-box">
+                  <span>Monthly (30d)</span>
+                  <strong id="cost-monthly-total">$444.00</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="cost-breakdown-list" id="cost-breakdown-list"></div>
+
+            <div class="cost-note">
+              <span>💡</span>
+              <span id="cost-tip-text">Prep grains & legumes in batches twice a week to reduce daily meal costs by ~18%.</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header compact">
+              <h3>Today's Intake vs Target</h3>
+              <span class="muted small" id="eaten-meals-count">0 / 5 eaten</span>
+            </div>
+            <div class="intake-grid" id="intake-summary">
+              <div class="intake-row">
+                <span>🔥 Calories Consumed</span>
+                <strong id="intake-kcal">0 / 2,140 kcal</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill fill-brand" id="bar-intake-kcal" style="width:0%"></div></div>
+
+              <div class="intake-row">
+                <span>💪 Protein</span>
+                <strong id="intake-protein">0g / 134g</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill fill-protein" id="bar-intake-protein" style="width:0%"></div></div>
+
+              <div class="intake-row">
+                <span>🌾 Carbs</span>
+                <strong id="intake-carbs">0g / 241g</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill fill-carbs" id="bar-intake-carbs" style="width:0%"></div></div>
+
+              <div class="intake-row">
+                <span>🥑 Healthy Fats</span>
+                <strong id="intake-fat">0g / 71g</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill fill-fat" id="bar-intake-fat" style="width:0%"></div></div>
+
+              <div class="intake-row">
+                <span>🌿 Dietary Fiber</span>
+                <strong id="intake-fiber">0g / 30g</strong>
+              </div>
+              <div class="progress-track"><div class="progress-fill fill-fiber" id="bar-intake-fiber" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2B: MULTI-HORIZON MEAL DEALS (2 WEEKS / MONTHLY / YEARLY) ================= -->
+    <section class="tab-panel" id="panel-deals" role="tabpanel">
+      <div class="section-toolbar">
+        <div>
+          <h2>Suggested Meal Deals (2-Week, Monthly & Yearly)</h2>
+          <p class="muted" id="deal-subtitle">Personalized rotating meal deal packages built from your body metrics, diet type, allergies & budget.</p>
+        </div>
+        <div class="deal-horizon-tabs" id="deal-horizon-tabs" role="group" aria-label="Meal Deal Horizon">
+          <button type="button" class="horizon-btn" data-horizon="2weeks">
+            <span>2 Weeks</span>
+            <small>14 Days · 8% Bulk Save</small>
+          </button>
+          <button type="button" class="horizon-btn active" data-horizon="monthly">
+            <span>Monthly</span>
+            <small>30 Days · 14% Bulk Save</small>
+          </button>
+          <button type="button" class="horizon-btn" data-horizon="yearly">
+            <span>Yearly</span>
+            <small>365 Days · 22% Bulk Save</small>
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Deal Hero Summary Card -->
+      <div class="deal-hero-card" id="deal-hero-card">
+        <div class="deal-hero-left">
+          <div class="deal-hero-badges" id="deal-hero-badges"></div>
+          <h3 class="deal-hero-title" id="deal-hero-title">30-Day Personalized Meal Deal</h3>
+          <p class="deal-hero-desc" id="deal-hero-desc"></p>
+          <div class="deal-hero-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-schedule-deal">
+              📅 Add Deal Days to Date Trace
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-export-deal-json">
+              ⬇ Download Deal & Profile JSON
+            </button>
+          </div>
+        </div>
+        <div class="deal-hero-metrics" id="deal-hero-metrics"></div>
+      </div>
+
+      <!-- Comparison Strip: 2 Weeks vs Monthly vs Yearly Side-by-Side -->
+      <div class="deal-compare-grid" id="deal-compare-grid"></div>
+
+      <!-- Detailed Rotating Schedule & Smart Bulk Grocery List -->
+      <div class="grid-two-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 id="deal-schedule-title">Rotating Meal Deal Schedule</h3>
+              <p class="muted" id="deal-schedule-sub">100% filtered for your diet type and selected allergies.</p>
+            </div>
+            <div class="filter-pills" id="deal-subcycle-pills"></div>
+          </div>
+          <div class="deal-schedule-grid" id="deal-schedule-grid"></div>
+        </div>
+
+        <div class="stack-col">
+          <div class="card">
+            <div class="card-header compact">
+              <h3>Projected Health Milestones</h3>
+              <span class="badge badge-healthy" id="deal-goal-badge">Goal</span>
+            </div>
+            <div class="milestone-list" id="deal-milestone-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header compact">
+              <h3>Smart Bulk Shopping Essentials</h3>
+              <span class="muted small" id="deal-grocery-scope">Allergy-Safe</span>
+            </div>
+            <p class="muted small" style="margin-bottom: 12px;">Core ingredients repeated across your deal to minimize waste and unlock bulk savings:</p>
+            <div class="grocery-chips" id="deal-grocery-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2C: VEGETABLES, FRUITS & NUTS NUTRITION ENCYCLOPEDIA ================= -->
+    <section class="tab-panel" id="panel-nutrition" role="tabpanel">
+      <div class="nutrition-hero-banner">
+        <div>
+          <div class="deal-hero-badges">
+            <span class="badge badge-healthy">🥦 15 Vegetables</span>
+            <span class="badge badge-warn">🍓 15 Fruits</span>
+            <span class="badge badge-accent">🥜 12 Nuts & Seeds</span>
+            <span class="badge badge-info">📊 Per 100g Values</span>
+          </div>
+          <h2>🥦 Vegetables, 🍓 Fruits & 🥜 Nuts Nutrition Guide</h2>
+          <p class="muted">Explore exact calories, protein, carbs, healthy fats, fiber, natural sugars, and key vitamins per 100g — automatically cross-checked with your allergy choices.</p>
+        </div>
+        <div class="nutrition-hero-pills" id="nutrition-guide-stats">
+          <div class="nh-stat"><span>🌿</span><strong id="ng-count-shown">42</strong><small>Foods Shown</small></div>
+          <div class="nh-stat"><span>🛡️</span><strong id="ng-count-safe">42</strong><small>Allergy-Safe</small></div>
+        </div>
+      </div>
+
+      <div class="card nutrition-controls-bar">
+        <div class="filter-pills" id="nutrition-category-pills">
+          <button type="button" class="pill-btn active" data-ng-cat="all">✨ All (42)</button>
+          <button type="button" class="pill-btn" data-ng-cat="vegetable">🥦 Vegetables (15)</button>
+          <button type="button" class="pill-btn" data-ng-cat="fruit">🍓 Fruits (15)</button>
+          <button type="button" class="pill-btn" data-ng-cat="nut">🥜 Nuts & Seeds (12)</button>
+        </div>
+
+        <div class="nutrition-search-group">
+          <div class="search-box">
+            <span aria-hidden="true">🔍</span>
+            <input type="text" id="input-ng-search" placeholder="Search spinach, mango, almonds, Vit C..." />
+          </div>
+          <select id="select-ng-sort" aria-label="Sort nutrition items">
+            <option value="default">Sort: Featured ✨</option>
+            <option value="protein">Highest Protein 💪</option>
+            <option value="fiber">Highest Fiber 🌿</option>
+            <option value="calories_asc">Lowest Calories 🔥</option>
+            <option value="fat">Highest Healthy Fat 🥑</option>
+            <option value="name">Name (A–Z) 🔤</option>
+          </select>
+          <label class="safe-only-toggle">
+            <input type="checkbox" id="check-ng-safe-only" />
+            <span>🛡️ Safe Only</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="nutrition-card-grid" id="nutrition-guide-grid"></div>
+    </section>
+
+    <!-- ================= TAB 3: BODY EXERCISES & INTERACTIVE TIMER ================= -->
+    <section class="tab-panel" id="panel-exercise" role="tabpanel">
+      <div class="section-toolbar">
+        <div>
+          <h2>🏋️ Body Exercise Suggestions</h2>
+          <p class="muted" id="exercise-subtitle">Recommended sets, reps, and duration tailored to your health goal & BMI.</p>
+        </div>
+        <div class="filter-pills" id="exercise-filter-pills">
+          <button type="button" class="pill-btn active" data-focus="recommended">✨ Recommended</button>
+          <button type="button" class="pill-btn" data-focus="cardio">❤️‍🔥 Cardio & Burn</button>
+          <button type="button" class="pill-btn" data-focus="strength">💪 Strength & Core</button>
+          <button type="button" class="pill-btn" data-focus="mobility">🧘 Mobility & Recovery</button>
+        </div>
+      </div>
+
+      <div class="grid-two-asymmetric">
+        <!-- Exercise Routine Cards -->
+        <div class="exercise-list" id="exercise-list"></div>
+
+        <!-- Sticky Interactive Workout Timer & Daily Workout Summary -->
+        <div class="stack-col">
+          <div class="card timer-card">
+            <div class="card-header compact">
+              <h3>Live Set & Rest Timer</h3>
+              <span class="badge badge-accent" id="timer-mode-badge">Ready</span>
+            </div>
+
+            <div class="timer-display-wrap">
+              <div class="timer-active-name" id="timer-exercise-name">Select an exercise or preset below</div>
+              <div class="timer-clock" id="timer-clock">00:45</div>
+              <div class="timer-ring-bar">
+                <div class="timer-ring-fill" id="timer-progress-bar" style="width:100%"></div>
+              </div>
+            </div>
+
+            <div class="timer-presets">
+              <button type="button" class="preset-btn" data-sec="30">30s Work</button>
+              <button type="button" class="preset-btn" data-sec="45">45s Work</button>
+              <button type="button" class="preset-btn" data-sec="60">60s Hold</button>
+              <button type="button" class="preset-btn" data-sec="90">90s Rest</button>
+            </div>
+
+            <div class="timer-controls">
+              <button type="button" class="btn btn-primary" id="btn-timer-start">▶ Start</button>
+              <button type="button" class="btn btn-outline" id="btn-timer-pause">⏸ Pause</button>
+              <button type="button" class="btn btn-outline" id="btn-timer-reset">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header compact">
+              <h3>Session Summary</h3>
+              <span class="muted small" id="workout-date-tag">Today</span>
+            </div>
+            <div class="workout-stats-grid">
+              <div class="w-stat">
+                <span class="w-stat-val" id="w-sets-done">0 / 0</span>
+                <span class="w-stat-lbl">Sets Completed</span>
+              </div>
+              <div class="w-stat">
+                <span class="w-stat-val" id="w-time-done">0 min</span>
+                <span class="w-stat-lbl">Active Time</span>
+              </div>
+              <div class="w-stat">
+                <span class="w-stat-val" id="w-kcal-burned">0 kcal</span>
+                <span class="w-stat-lbl">Est. Burned</span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-full" id="btn-save-workout-day">
+              💾 Save Today's Progress to Date Log
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: DATE TRACE, CHARTS & JSON VAULT ================= -->
+    <section class="tab-panel" id="panel-history" role="tabpanel">
+      <div class="section-toolbar">
+        <div>
+          <h2>Date-Based Trace & JSON Backup</h2>
+          <p class="muted">Save your daily snapshots, download your full JSON archive, and reload it anytime to trace progress by date.</p>
+        </div>
+        <div class="toolbar-btns">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-load-demo">✨ Load 7-Day Sample Data</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-export-json-2">⬇ Download JSON Archive</button>
+        </div>
+      </div>
+
+      <!-- JSON Drag & Drop / Import Vault -->
+      <div class="card json-vault-card">
+        <div class="vault-dropzone" id="json-dropzone" tabindex="0" role="button" aria-label="Upload JSON health backup">
+          <div class="vault-icon">📂</div>
+          <div class="vault-copy">
+            <strong>Drag & Drop your MealDeal JSON file here, or click to browse</strong>
+            <p class="muted">Restore your profile, allergies, meal plans, costs, workouts, and full date-by-date history instantly. 100% private in your browser.</p>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-browse-json">Choose .json File</button>
+        </div>
+      </div>
+
+      <!-- Trend Charts -->
+      <div class="grid-two-equal">
+        <div class="card">
+          <div class="card-header compact">
+            <h3>Weight Trend by Date</h3>
+            <span class="muted small" id="chart-weight-unit">kg</span>
+          </div>
+          <div class="chart-container" id="chart-weight"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header compact">
+            <h3>Daily Meal Cost & Workout Minutes</h3>
+            <span class="muted small" id="chart-cost-legend">Cost vs Exercise</span>
+          </div>
+          <div class="chart-container" id="chart-cost-exercise"></div>
+        </div>
+      </div>
+
+      <!-- Saved Date Logs Table -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>Saved Date Logs</h3>
+            <p class="muted">Click any date row to load and inspect that day's meals, costs, exercises, and notes.</p>
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-history">🗑 Clear All Logs</button>
+        </div>
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Weight & BMI</th>
+                <th>Diet & Allergies</th>
+                <th>Calories (Eaten/Target)</th>
+                <th>Est. Cost</th>
+                <th>Exercise</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span>MealDeal Static Health & Diet Planner · Runs 100% locally in your browser.</span>
+      <span>Note: Calorie, BMI & exercise suggestions are for general wellness guidance, not medical diagnosis.</span>
+    </div>
+  </footer>
+
+  <!-- JSON Import Preview Modal -->
+  <div class="modal-backdrop hidden" id="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="import-modal-title">Load Health JSON Data</h3>
+        <button type="button" class="icon-btn" id="btn-close-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="import-modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="btn-import-cancel">Cancel</button>
+        <button type="button" class="btn btn-secondary" id="btn-import-merge">Merge by Date</button>
+        <button type="button" class="btn btn-primary" id="btn-import-replace">Replace All Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
